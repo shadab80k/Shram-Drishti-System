@@ -58,11 +58,12 @@ That single command produces a fully populated system (~7 min on a laptop):
 80 establishments · 601 documents · 518 findings · 80 risk scores · evaluation report with charts.
 
 ```bash
-# 3. API  (from repo root — DB/storage paths are relative)
-python -m uvicorn app.main:app --port 8000        # docs: http://localhost:8000/docs
+# 3. run everything with one double-click (Windows)
+scripts\dev\start_demo.bat                 # starts API :8000 + dashboard :3000
 
-# 4. dashboard
-cd frontend && npm install && npm run dev          # http://localhost:3000
+#    or start them manually:
+#    python -m uvicorn app.main:app --port 8000     (from repo root)
+#    cd frontend && npm install && npm run dev      # http://localhost:3000
 ```
 
 Demo sign-in (RBAC roles are switchable in the navbar): `inspector-token-1`, `supervisor-token-1`, `auditor-token-1`, `kbadmin-token-1`, `admin-token-1`.
