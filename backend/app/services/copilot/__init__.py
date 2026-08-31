@@ -1,0 +1,1 @@
+"""Inspector copilot (grounded, deterministic)."""
