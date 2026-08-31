@@ -1,0 +1,42 @@
+# Shram-Drishti AI — full stack (optional; local dev needs NO Docker)
+# Usage: docker compose -f infra/compose/docker-compose.yml up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: shram
+      POSTGRES_PASSWORD: shram            # demo only — use a secrets manager in production
+      POSTGRES_DB: shram_drishti
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports: ["5432:5432"]
+
+  backend:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.backend
+    environment:
+      APP_ENV: dev
+      DATABASE_URL: postgresql+psycopg://shram:shram@db:5432/shram_drishti
+      STORAGE_MODE: local
+      STORAGE_PATH: ./data/storage
+      AI_MODE: mock                    # external AI stays disabled by default
+      EXTERNAL_AI_ENABLED: "false"
+      CORS_ORIGINS: http://localhost:3000
+    depends_on: [db]
+    volumes:
+      - appdata:/app/data
+    ports: ["8000:8000"]
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+    depends_on: [backend]
+    ports: ["3000:3000"]
+
+volumes:
+  pgdata:
+  appdata:

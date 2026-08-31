@@ -1,0 +1,22 @@
+# Backend image — Shram-Drishti AI
+# Dev default: SQLite + local storage + mock AI. Override DATABASE_URL etc. for production.
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+# deps first (layer cache)
+COPY pyproject.toml ./
+COPY backend ./backend
+RUN pip install --no-cache-dir .
+
+# non-root user
+RUN useradd -m appuser && mkdir -p /app/data && chown -R appuser /app
+USER appuser
+
+EXPOSE 8000
+# run from /app (repo root) so relative data paths behave like local dev
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
