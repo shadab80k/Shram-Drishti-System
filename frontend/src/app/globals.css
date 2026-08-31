@@ -1,0 +1,63 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Shram-Drishti dark gov-tech theme */
+:root {
+  --bg: #0b1220;
+  --panel: #101a2e;
+  --panel-2: #0d1626;
+  --border: #1e2a44;
+  --text: #e5edf9;
+  --muted: #8fa3c0;
+  --accent: #3b82f6;
+  --accent-2: #60a5fa;
+  --saffron: #f59e0b;
+  --green: #22c55e;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  color: var(--text);
+  background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(59, 130, 246, 0.14), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(245, 158, 11, 0.08), transparent 55%),
+    var(--bg);
+  font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+}
+
+/* devanagari tagline accent */
+.devanagari {
+  font-family: "Nirmala UI", "Noto Sans Devanagari", system-ui, sans-serif;
+}
+
+.card {
+  background: linear-gradient(180deg, rgba(16, 26, 46, 0.9), rgba(13, 22, 38, 0.9));
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  border: 1px solid var(--border);
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #24314f;
+  border-radius: 3px;
+}
