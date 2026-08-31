@@ -25,15 +25,22 @@ export function Navbar() {
     <header className="sticky top-0 z-50 border-b border-[#1e2a44] bg-[#0b1220]/90 backdrop-blur">
       <div className="mx-auto flex max-w-[1400px] items-center gap-6 px-4 py-3 sm:px-6">
         <Link href="/" className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-[#f59e0b] to-[#ea580c] text-lg font-bold text-black">
-            ॐ
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-[#f59e0b] to-[#ea580c] p-1.5">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#0b1220" strokeWidth={2.2} aria-hidden="true">
+              <path
+                d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle cx="12" cy="12" r="2.6" fill="#0b1220" stroke="none" />
+            </svg>
           </div>
           <div className="leading-tight">
             <div className="text-sm font-bold tracking-wide">
               Shram-Drishti <span className="text-[#60a5fa]">AI</span>
             </div>
-            <div className="devanagari text-[11px] text-[#8fa3c0]">
-              श्रम-दृष्टि · Inspection Priority Platform
+            <div className="text-[11px] font-medium tracking-wide text-[#8fa3c0]">
+              Inspection Priority Platform
             </div>
           </div>
         </Link>

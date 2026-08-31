@@ -30,11 +30,6 @@ body {
   min-height: 100vh;
 }
 
-/* devanagari tagline accent */
-.devanagari {
-  font-family: "Nirmala UI", "Noto Sans Devanagari", system-ui, sans-serif;
-}
-
 .card {
   background: linear-gradient(180deg, rgba(16, 26, 46, 0.9), rgba(13, 22, 38, 0.9));
   border: 1px solid var(--border);

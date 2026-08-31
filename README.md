@@ -2,7 +2,7 @@
 
 **Explainable AI for Smarter Labour Compliance & Risk-Based Inspection**
 
-> श्रम-दृष्टि — AI decision-support for labour-code compliance inspection under the Shram Suvidha ecosystem (PS-05). It does **not** replace the labour inspector; it makes the inspector faster, evidence-grounded, and able to prioritize high-risk cases with an **auditable chain from document → evidence → requirement → finding → risk → human decision**.
+> Shram-Drishti ("labour vision") — AI decision-support for labour-code compliance inspection under the Shram Suvidha ecosystem (PS-05). It does **not** replace the labour inspector; it makes the inspector faster, evidence-grounded, and able to prioritize high-risk cases with an **auditable chain from document → evidence → requirement → finding → risk → human decision**.
 
 ![Python](https://img.shields.io/badge/python-3.13-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-0.118-green) ![Next.js](https://img.shields.io/badge/Next.js-14-black) ![License](https://img.shields.io/badge/status-reference--implementation-orange) ![External AI](https://img.shields.io/badge/external%20AI-disabled-red)
 

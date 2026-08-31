@@ -77,7 +77,9 @@ export default function OverviewPage() {
   return (
     <div className="space-y-8">
       <header className="space-y-2">
-        <p className="devanagari text-sm text-sky-300">श्रम-दृष्टि · Shram-Drishti AI</p>
+        <p className="text-sm font-medium tracking-wide text-sky-300">
+          Shram-Drishti AI — Explainable Inspection Intelligence
+        </p>
         <h1 className="text-2xl font-bold">Inspection Command Overview</h1>
         <p className="max-w-3xl text-sm text-slate-400">
           Risk score = <strong>inspection priority</strong>, not legal guilt. Every finding below
