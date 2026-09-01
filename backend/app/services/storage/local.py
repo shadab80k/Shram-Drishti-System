@@ -38,16 +38,31 @@ class LocalFilesystemStorage(ObjectStorage):
     """Local filesystem implementation: ./data/storage/<key>."""
 
     def __init__(self, root: str | None = None) -> None:
-        self.root = Path(root or get_settings().storage_path)
+        self.root = (Path(root or get_settings().storage_path)).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
 
     def _resolve(self, key: str) -> Path:
-        # Normalize and confine the key inside the storage root.
-        clean = Path(key.replace("\\", "/"))
-        if clean.is_absolute() or ".." in clean.parts:
-            msg = f"Invalid storage key: {key}"
+        """Normalize a storage key and confine the result inside the root.
+
+        Defence in depth (audit S-2): after backslash normalization and the
+        obvious `..`/absolute checks, the candidate is resolved against the
+        filesystem and verified to still live inside the storage root. This
+        catches every traversal form - URL-encoded `%2e%2e`, nested
+        `a/../..`, Windows drive letters and any encoding a middleware may
+        have already decoded - without relying on pattern enumeration.
+        """
+        if not key or "\x00" in key:
+            msg = f"Invalid storage key: {key!r}"
             raise ValueError(msg)
-        return self.root / clean
+        clean = Path(key.replace("\\", "/"))
+        if clean.is_absolute() or ".." in clean.parts or ":" in clean.parts:
+            msg = f"Invalid storage key: {key!r}"
+            raise ValueError(msg)
+        candidate = (self.root / clean).resolve()
+        if candidate != self.root and self.root not in candidate.parents:
+            msg = f"Invalid storage key: {key!r}"
+            raise ValueError(msg)
+        return candidate
 
     def put(self, key: str, data: bytes) -> str:
         target = self._resolve(key)
