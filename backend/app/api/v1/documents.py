@@ -144,6 +144,17 @@ async def upload_document(
         raise NotFoundError("Establishment", establishment_id)
 
     filename = Path(file.filename or "upload").name
+    if ":" in filename:
+        # Storage keys must stay portable: a colon parses as a drive letter
+        # on Windows and as an ADS stream on NTFS, so the storage resolver
+        # rejects it on every platform. Reject here (422) rather than let
+        # ingest blow up as a 500 later.
+        raise AppError(
+            code="validation_error",
+            message="Filename must not contain ':' (rejected for portability "
+            "of the storage key).",
+            status_code=422,
+        )
     sha256 = sha256_bytes(data)
 
     # idempotent re-upload: identical bytes for the same establishment return

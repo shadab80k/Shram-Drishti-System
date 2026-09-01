@@ -179,3 +179,12 @@ def test_upload_creates_audit_event(client, establishment_id, db):
     assert latest.status == "success"
     assert latest.request_id != "-", "request_id not propagated to audit row (S-7 relation)"
     assert latest.hash, "hash-chained audit row"
+
+
+def test_upload_rejects_colon_in_filename(client, establishment_id):
+    # ':' in a storage key parses as a drive letter (Windows) / ADS stream
+    # (NTFS), so the resolver rejects it everywhere; the API must reject it
+    # with a 422 rather than surfacing a 500 from ingest.
+    r = _upload(client, establishment_id, PNG_BYTES, filename="report:2025.png")
+    assert r.status_code == 422
+    assert r.json()["error"]["code"] == "validation_error"
