@@ -34,6 +34,20 @@ export function setRole(role: string) {
   window.location.reload();
 }
 
+// Mirrors backend ROLE_PERMISSIONS (app/security/rbac.py) for UI visibility.
+// UI hiding is UX only — the backend 403 remains authoritative.
+export const ROLE_PERMISSIONS: Record<string, string[]> = {
+  inspector: ["findings.read", "documents.read", "evidence.read", "kb.read", "risk.read"],
+  supervisor: ["findings.read", "documents.read", "evidence.read", "kb.read", "risk.read"],
+  auditor: ["findings.read", "documents.read", "evidence.read", "kb.read", "risk.read", "audit.read"],
+  kb_admin: ["documents.read", "evidence.read", "kb.read", "kb.approve", "risk.read"],
+  admin: ["documents.upload", "documents.read", "findings.read", "audit.read", "risk.read"],
+};
+
+export function canUpload(): boolean {
+  return ROLE_PERMISSIONS[getRole()]?.includes("documents.upload") ?? false;
+}
+
 export class ApiError extends Error {
   code: string;
   status: number;
@@ -48,13 +62,15 @@ export async function api<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${getToken()}`,
+  };
+  if (!(options.body instanceof FormData)) {
+    headers["Content-Type"] = "application/json";
+  }
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
-    headers: {
-      Authorization: `Bearer ${getToken()}`,
-      "Content-Type": "application/json",
-      ...(options.headers ?? {}),
-    },
+    headers: { ...headers, ...(options.headers as Record<string, string> | undefined)},
   });
   const text = await res.text();
   let body: unknown = null;
@@ -75,6 +91,72 @@ export async function api<T>(
 }
 
 // ---------- shared types ----------
+
+/** Document types accepted by POST /documents/upload (matches backend allowlist). */
+export const DOC_TYPES = [
+  "wage_register",
+  "attendance_register",
+  "epf_statement",
+  "licence",
+  "unknown",
+] as const;
+
+export const MAX_UPLOAD_MB = 25;
+export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
+
+export interface UploadResult {
+  id: string;
+  establishment_id: string;
+  doc_type: string;
+  title: string;
+  period: string;
+  sha256: string;
+  size_bytes: number;
+  storage_key: string;
+  status: string;
+  duplicate?: boolean;
+  note?: string;
+  processing_run?: {
+    id: string;
+    version: string;
+    status: string;
+    evidence_rows?: number;
+    field_count?: number;
+  };
+}
+
+/** Upload one document via the multipart endpoint (B-1). */
+export async function uploadDocument(payload: {
+  file: File;
+  establishmentId: string;
+  docType: string;
+  period: string;
+}): Promise<UploadResult> {
+  const form = new FormData();
+  form.append("file", payload.file, payload.file.name);
+  form.append("establishment_id", payload.establishmentId);
+  form.append("doc_type", payload.docType);
+  form.append("period", payload.period);
+  return api<UploadResult>("/documents/upload", { method: "POST", body: form });
+}
+
+export interface EstablishmentItem {
+  id: string;
+  code: string;
+  name: string;
+  district: string;
+}
+
+export interface DocumentItem {
+  id: string;
+  doc_type: string;
+  title: string;
+  period: string;
+  status: string;
+  sha256: string;
+  size_bytes: number;
+  establishment_id: string;
+}
 
 export interface PriorityItem {
   id: string;
