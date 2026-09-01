@@ -7,7 +7,7 @@
   scikit-learn): synthetic-corpus generation → OCR-style document pipeline →
   cross-document consistency layer → 8 deterministic anomaly detectors + IsolationForest →
   weighted-factor risk scoring → inspector dashboard with hash-chained audit trail.
-- Designed a **ground-truth-labelled synthetic corpus** (80 establishments / 600 PNG
+- Designed a **ground-truth-labelled synthetic corpus** (80 establishments / 601 PNG
   register documents) where every anomaly is injected deliberately, making detector
   evaluation exact: **micro-F1 0.977 (P 0.955 / R 1.000)** across all 8 defect types,
   document classification accuracy **99.3%**, risk-ranking **ROC-AUC 1.0** on the
@@ -17,13 +17,18 @@
   against a GradientBoosting model (5-fold CV, SHAP global importance) — choosing the
   auditable deterministic path as the production scorer and keeping ML as a benchmark.
 - Engineered a **tamper-evident audit chain** (SHA-256 hash-chained event log with
-  monotonic sequence numbers and chain-verification endpoint), RBAC with 5 roles,
-  sensitive-field masking, and a provider-abstraction AI layer where **external AI is
-  disabled by default and fail-closed by a startup guard**.
-- Delivered with production discipline: 51 tests (unit/integration/e2e golden flow),
-  ruff + mypy clean, Alembic migrations, structured JSON logging with request IDs,
-  one-command bootstrap, reproducible evaluation harness with charts, ADRs, and an
-  honest government-adoption roadmap.
+  monotonic sequence numbers, chain-verification endpoint, and every event correlated
+  to its HTTP request ID), RBAC with 5 roles, **PII masking at the API boundary while
+  stored evidence stays byte-identical** (test-proven separation), and a
+  provider-abstraction AI layer where **external AI is disabled by default and
+  fail-closed by a startup guard**.
+- Delivered with production discipline: **131 backend + 39 frontend tests**, ruff +
+  mypy clean, Alembic migrations **verified against real PostgreSQL (CI smoke job)**,
+  browser document upload with magic-byte validation and idempotent SHA-256 dedupe,
+  background analysis with keyed locks (in-process runner, no Redis/Celery — ADR'd),
+  a DB↔storage integrity-verification CLI for restore drills, structured JSON logging
+  with request IDs, one-command bootstrap, reproducible evaluation harness with
+  charts, ADRs, and an honest government-adoption roadmap.
 
 ## 2-minute pitch
 

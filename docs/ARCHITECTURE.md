@@ -14,10 +14,11 @@
 ```mermaid
 flowchart TB
     subgraph Inspector["Inspector / Admin"]
-        UI["Next.js Dashboard"]
+        UI["Next.js Dashboard<br/>(+ document upload UI)"]
     end
     subgraph Backend["FastAPI backend"]
-        API["/api/v1 routers + RBAC + rate limit + request IDs"]
+        API["/api/v1 routers + RBAC + rate limit<br/>+ security headers + request IDs"]
+        TASKS["TaskRunner<br/>(keyed locks + job registry)"]
         DI["Document Intelligence<br/>(ingest → OCR → classify → extract)"]
         NORM["Normalization layer<br/>(establishment-level facts)"]
         CI["Compliance Intelligence<br/>(verified KB + rule engine)"]
@@ -30,7 +31,9 @@ flowchart TB
     STORE[("Object storage<br/>(local FS / MinIO)"]
 
     UI --> API
-    API --> DI --> NORM --> AN
+    API --> TASKS --> DI
+    API --> DI
+    DI --> NORM --> AN
     NORM --> CI
     CI --> AN --> RISK
     DI --> STORE
@@ -44,11 +47,22 @@ flowchart TB
 
 ## 3. Document intelligence pipeline
 
+Two entry paths feed the same pipeline (no duplicated logic):
+
+- **Browser upload** — `POST /api/v1/documents/upload` (multipart, admin-only via the
+  `documents.upload` permission). Magic-byte MIME sniffing (PNG/JPEG/PDF signatures —
+  the declared Content-Type is never trusted), 25 MB cap (`413`), empty/invalid
+  (`415`/`422`), idempotency by `establishment_id + SHA-256` (identical file → `200`
+  `duplicate: true`, the original is returned, nothing double-stored). Every upload
+  writes a hash-chained audit event carrying the live request ID.
+- **Synthetic corpus bootstrap** — generated PNG registers + GT sidecars ingested by
+  `scripts/dev/bootstrap.py` through the same `ingest_document`/`process_document`.
+
 ```
-upload → validate → SHA-256 → immutable storage → page registration
-→ OCR (MockOCRProvider over golden sidecars, deterministic noise per tier)
+upload → validate (magic bytes + size) → SHA-256 → immutable storage (write-once)
+→ page registration → OCR (MockOCRProvider over golden sidecars, deterministic noise per tier)
 → classification (keyword-scoring provider, confidence)
-→ structure detection + field/table extraction (per-cell evidence + confidence)
+→ structure detection + field/table extraction (per-cell evidence + confidence + bbox)
 → normalization (establishment-level facts)
 ```
 
@@ -58,10 +72,23 @@ upload → validate → SHA-256 → immutable storage → page registration
 Document (sha256, immutable)
  └── DocumentPage (image key, OCR confidence)
       └── Evidence (page, bbox, extracted text, confidence, doc sha256)
+            kind: ocr_line (full row geometry)
+                | table_cell (column slice of the source row bbox)
            └── used by Finding via FindingEvidence (reason)
 ```
 
-Re-processing creates a new **versioned ProcessingRun**; originals and prior evidence are never overwritten.
+**Per-cell bbox provenance** — the OCR result's row bounding boxes are retained per
+page; each extracted table cell's bbox is a horizontal slice of its source row
+(`_cell_bbox`). Regression tests assert that adjacent cells on a row exactly tile the
+row geometry, that extracted fields carry the same geometry, and that **no bbox is
+fabricated** when the source line has no geometry (honest `null`). Re-processing creates
+a new **versioned ProcessingRun**; originals and prior evidence are never overwritten.
+
+**Re-analysis preserves human work** — when analysis re-runs, findings that carry
+inspector status (≠ `new`) or any `InspectorFeedback` row are **carried forward and
+marked superseded**, never deleted; only untouched auto-findings are replaced. Each
+establishment commits in its own transaction, so one failing establishment cannot
+corrupt the batch.
 
 ## 4. Cross-document layer (the differentiator)
 
@@ -121,29 +148,92 @@ When grounding is insufficient → `"Insufficient verified evidence."` — no ha
 
 ## 9. Security & governance
 
-- RBAC: inspector, supervisor, auditor, kb_admin, admin — permission matrix in `security.py`,
-  enforced per-endpoint via `require_permission`.
+- RBAC: inspector, supervisor, auditor, kb_admin, admin — permission matrix in
+  `security/rbac.py`, enforced per-endpoint via `require_permission`. Demo tokens are
+  **env-rotatable** (`DEMO_TOKENS`, order: inspector→admin); production startup
+  refuses the committed defaults and warns on rotated ones (SSO still required for
+  real use).
+- Security response headers on every response (including error envelopes):
+  `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy:
+  no-referrer`, `CSP default-src 'none'`, HSTS in production only.
 - Hash-chained audit log: each row stores `prev_hash` and `sha256(prev_hash, seq, actor, action, resource, status, request_id, metadata)`;
   `GET /audit/verify` walks the chain and reports breaks. Timestamps are deliberately excluded
   from the hash payload (SQLite tz round-trip instability); the monotonic `seq` column is the chain position.
-- Sensitive-field masking (Aadhaar/PAN/UAN/phone/bank) in `core/masking.py`.
-- In-process fixed-window rate limiting per token; demo tokens documented as demo-only.
+  **Every audit event generated by routers/services carries the live request ID**
+  (from the `X-Request-ID` middleware context) — never a placeholder.
+- Sensitive-field masking (Aadhaar/PAN/UAN/phone/bank) is applied **at the API
+  presentation boundary** (`GET /evidence/{id}`, document evidence lists, finding
+  detail evidence): responses are masked and annotated `masked: true`, while the
+  stored evidence rows stay **byte-identical** for provenance (tests prove the
+  separation). See ADR-0007.
+- In-process fixed-window rate limiting per token with an expiry sweep that keeps the
+  token→hits map bounded.
+- Production config guard: `APP_ENV=production` refuses wildcard/loopback/dev-default
+  CORS origins and committed demo tokens at startup.
 - Structured JSON logs with request IDs; document contents never logged.
+
+## 9a. Background jobs: TaskRunner (B-2)
+
+`app/tasks/runner.py` — an in-process runner with **keyed, non-reentrant locks** and a
+job registry. Deliberately Redis/Celery-free (ADR-0005):
+
+```
+submit(fn, key, background=True)
+  → job id returned immediately (202)
+  → worker pool executes fn under acquire_lock(key)
+  → duplicate key while held  ⇒ job status "skipped" (or "already_running" fast-path)
+  → statuses: queued → running → completed | failed | skipped
+  → failures release the lock (key remains runnable)
+background=False  ⇒ inline execution (existing synchronous behaviour preserved)
+```
+
+Endpoints: `POST /admin/rerun-analysis/async` (202 + job_id; worker thread uses its
+own DB session; per-establishment transactions unchanged), `GET /admin/jobs/{job_id}`.
+The legacy synchronous `POST /admin/rerun-analysis` is untouched. The app lifespan
+disposes the runner on shutdown. A Redis/Celery adapter would implement the same
+`submit/get_job` surface without callers noticing.
+
+## 9b. Database & storage integrity
+
+- **PostgreSQL path** (D-1): SQLite default is zero-setup; PostgreSQL is `DATABASE_URL`
+  away (`psycopg` is a real dependency). Verified on an actual PostgreSQL 18.4
+  cluster — Alembic `upgrade head` (25 tables), app boot, `/health/ready`
+  `{database: ok}`, authenticated API — and re-proven in CI by the `postgres-smoke`
+  job on every push (postgres:16 service). Migrations are batch-mode, so one set of
+  migrations runs on both engines.
+- **Integrity verification** (D-2): `app/services/storage/integrity.py` +
+  `scripts/ops/verify_integrity.py` (read-only). Cross-checks every DB document/page
+  reference against the object store: missing originals, missing page images,
+  **SHA-256 mismatches** (catches corrupted/partial restores), orphaned keys (golden
+  `*.gt.json` sidecars are recognized as known auxiliary objects), plus the audit
+  hash chain. Exit code 0/1 for scripted restore drills; `--json` for machines.
 
 ## 10. Frontend
 
-Next.js 14 App Router, TypeScript, Tailwind, Recharts. Dark gov-tech theme, Devanagari tagline,
-role switcher (demo RBAC). Pages: Overview, Establishments (+detail with factor decomposition,
+Next.js 14 App Router, TypeScript, Tailwind, Recharts. Dark gov-tech theme, role
+switcher (demo RBAC). Pages: Overview, Establishments (+detail with factor decomposition,
 cross-doc facts, Copilot), Findings (+verification-first detail with bbox evidence viewer,
-requirement panel, decision form, review history), Documents viewer (runs/tables/page images),
-KB browser, Audit trail with live chain verification.
+requirement panel, decision form, review history), **Documents (list + drag-&-drop upload
+panel with client-side magic-byte/size guards, duplicate + 413/415/422/403/network error
+states — upload action visible only to roles holding `documents.upload`; the backend 403
+stays authoritative)**, document detail viewer (processing runs, tables, page images),
+KB browser, Audit trail with live chain verification. Covered by 39 vitest +
+testing-library tests (api client error paths, UI components, page smoke/error states,
+upload workflow).
 
 ## 11. Trade-offs
 
 | Decision | Alternative | Why this |
 |---|---|---|
 | Modular monolith | Microservices | team size, iteration speed; module boundaries keep extraction possible |
-| SQLite default | PG-only | zero-setup demo; PG is one env var away and migrations are batch-mode compatible |
+| SQLite default | PG-only | zero-setup demo; PG is one env var away, verified by real-cluster smoke + CI (ADR-0006) |
 | Deterministic primary scorer | ML-only scorer | auditability + gov-safe explainability; ML kept as benchmark |
 | Mock providers | Real OCR/LLM now | offline-first constraint; adapter interfaces make swap a config change |
 | Hash chain in DB table | External blockchain | right tool size; tamper-evidence is the requirement, not decentralization |
+| In-process TaskRunner + keyed locks | Redis/Celery now | no new infra for a single-process deployment; same submit/poll interface when the swap is justified (ADR-0005) |
+| Mask at API boundary, keep raw evidence | Mask at ingest | provenance needs byte-exact originals; presentation masking is test-provably separate (ADR-0007) |
+
+Detailed decision records: [adrs/](adrs/) — ADR-0001 provider abstraction/no external AI ·
+ADR-0002 deterministic primary scorer · ADR-0003 hash-chained audit log · ADR-0004 synthetic
+corpus with ground truth · ADR-0005 in-process TaskRunner · ADR-0006 PostgreSQL verification
+path · ADR-0007 API-boundary masking vs immutable evidence.

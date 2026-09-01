@@ -43,6 +43,18 @@ CORS_ORIGINS=https://your-frontend.vercel.app
 ```
 (Add the Vercel preview URLs too if you want previews to work.)
 
+> **If you set `APP_ENV=production`**, the startup guard becomes active and the app
+> will **refuse to boot** unless: `CORS_ORIGINS` is an explicit non-localhost list, and
+> `DEMO_TOKENS` is rotated away from the committed defaults (5 comma-separated tokens,
+> order: inspector, supervisor, auditor, kb_admin, admin). Even then it logs a warning
+> that demo-token auth must be replaced by SSO before real use. For a portfolio demo,
+> `APP_ENV=dev` with a correct `CORS_ORIGINS` is the honest setting.
+>
+> Database: SQLite is fine for the demo (attach a persistent volume at `/app/data`).
+> For PostgreSQL, set `DATABASE_URL=postgresql+psycopg://…` and run
+> `cd backend && python -m alembic upgrade head` once — psycopg ships as a core
+> dependency and the migration path is CI-verified against postgres:16.
+
 ---
 
 ## 2. Frontend → Vercel
@@ -69,6 +81,9 @@ curl https://<api>/api/v1/health/ready
 curl -H "Authorization: Bearer inspector-token-1" https://<api>/api/v1/metrics
 # audit chain
 curl -H "Authorization: Bearer auditor-token-1" https://<api>/api/v1/audit/verify
+# background-job path (analysis without blocking a request)
+curl -X POST -H "Authorization: Bearer admin-token-1" https://<api>/api/v1/admin/rerun-analysis/async
+#   -> note the job_id, then: GET https://<api>/api/v1/admin/jobs/<job_id> until "completed"
 ```
 
 Then in the browser:
@@ -77,6 +92,12 @@ Then in the browser:
 - A finding detail page shows evidence images (auth fetches the page PNG — verify CORS
   is allowing the Vercel origin).
 - Record a decision → Audit Trail shows the new chain entry and `intact: true`.
+- As System Admin: Documents → upload a PNG register page → success state shows the
+  SHA-256 + processing run; re-upload the same file → duplicate state, list unchanged.
+
+**Storage integrity** (run on the host, needs repo checkout):
+`python scripts/ops/verify_integrity.py` must exit 0 — missing objects or SHA-256
+mismatches after a redeploy/restore mean the volume did not persist correctly.
 
 ## 4. Portfolio presentation tips
 

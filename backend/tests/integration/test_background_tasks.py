@@ -106,7 +106,13 @@ class TestTaskRunner:
                 time.sleep(0.02)
             assert job.status == "failed"
             assert "RuntimeError" in (job.error or "")
-            # lock released after failure -> the key is runnable again
+            # lock released after failure -> the key is runnable again.
+            # status is set before the worker's finally releases the lock, so
+            # wait for the release instead of racing the worker thread.
+            deadline = time.time() + 5
+            while runner.is_lock_held("bad") and time.time() < deadline:
+                time.sleep(0.01)
+            assert not runner.is_lock_held("bad")
             assert runner.submit(lambda: "ok", key="bad", background=False).result == "ok"
         finally:
             runner.shutdown(wait=True)
