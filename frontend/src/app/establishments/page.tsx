@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { api, type PriorityItem } from "@/lib/api";
+import { api, PRIORITY_LIMIT_MAX, type PriorityItem } from "@/lib/api";
 import { ErrorBanner, PriorityChip, ScoreBar } from "@/components/ui";
 
 export default function EstablishmentsPage() {
@@ -11,7 +11,8 @@ export default function EstablishmentsPage() {
   const [query, setQuery] = useState("");
 
   useEffect(() => {
-    api<{ items: PriorityItem[] }>("/establishments/priority?limit=500")
+    // backend accepts limit ≤ 100 here (le=100); 500 was rejected with 422
+    api<{ items: PriorityItem[] }>(`/establishments/priority?limit=${PRIORITY_LIMIT_MAX}`)
       .then((r) => setItems(r.items))
       .catch((e) => setError(e.message));
   }, []);

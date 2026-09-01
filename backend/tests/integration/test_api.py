@@ -90,3 +90,25 @@ def test_metrics_shape(client):
     r = client.get("/api/v1/metrics", headers=INSPECTOR)
     assert r.status_code == 200
     assert "counts" in r.json()
+
+
+class TestPriorityEndpointLimitContract:
+    """Lock the GET /establishments/priority limit contract at le=100.
+
+    The frontend Establishments page previously sent limit=500 and got a 422
+    (see frontend/tests/establishments-page.test.tsx). These tests pin the
+    backend side: raising the cap requires a conscious contract change here.
+    """
+
+    def test_limit_100_is_the_accepted_maximum(self, client):
+        r = client.get("/api/v1/establishments/priority?limit=100", headers=INSPECTOR)
+        assert r.status_code == 200
+        assert isinstance(r.json()["items"], list)
+
+    def test_limit_101_is_rejected_with_422(self, client):
+        r = client.get("/api/v1/establishments/priority?limit=101", headers=INSPECTOR)
+        assert r.status_code == 422
+
+    def test_limit_500_is_rejected_with_422(self, client):
+        r = client.get("/api/v1/establishments/priority?limit=500", headers=INSPECTOR)
+        assert r.status_code == 422

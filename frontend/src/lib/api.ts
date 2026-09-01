@@ -104,6 +104,13 @@ export const DOC_TYPES = [
 export const MAX_UPLOAD_MB = 25;
 export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 
+/**
+ * GET /establishments/priority accepts limit ≤ 100 (backend Query(20, le=100)).
+ * The Establishments page fetches the supported max; larger values are
+ * rejected with 422. Keep in sync with the backend contract.
+ */
+export const PRIORITY_LIMIT_MAX = 100;
+
 export interface UploadResult {
   id: string;
   establishment_id: string;
