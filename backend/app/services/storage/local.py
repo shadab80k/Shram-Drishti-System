@@ -59,7 +59,12 @@ class LocalFilesystemStorage(ObjectStorage):
             msg = f"Invalid storage key: {key!r}"
             raise ValueError(msg)
         clean = Path(key.replace("\\", "/"))
-        if clean.is_absolute() or ".." in clean.parts or ":" in clean.parts:
+        # A ":" *within* a part (not just a bare ":" part) must be rejected:
+        # drive letters ("C:/...") parse as absolute on Windows but as an
+        # ordinary relative path on POSIX, so is_absolute() alone does not
+        # catch them there. This also covers NTFS ADS-style ("file:stream")
+        # keys. Deterministic on every platform.
+        if clean.is_absolute() or ".." in clean.parts or any(":" in p for p in clean.parts):
             msg = f"Invalid storage key: {key!r}"
             raise ValueError(msg)
         candidate = (self.root / clean).resolve()

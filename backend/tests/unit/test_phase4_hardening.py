@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import io
 from pathlib import Path
 
 import pytest
+from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -136,8 +138,12 @@ class TestTableCellBboxProvenance:
         """Honest fallback: no sidecar/no bbox -> cell evidence stays null bbox."""
         storage = get_storage()  # same singleton the pipeline reads from
         code = "A1-BBOX-04"
-        # a PNG with no .gt.json sidecar -> mock OCR recognizes nothing
-        storage.put(f"{code}/blank.png", _CORPUS_SRC.joinpath("licence_p1.png").read_bytes())
+        # a real PNG with no .gt.json sidecar -> mock OCR recognizes nothing.
+        # Rendered in-test so it runs even without a locally generated corpus
+        # (data/storage/ is gitignored, so CI has no corpus pages).
+        buf = io.BytesIO()
+        Image.new("RGB", (64, 32), "white").save(buf, format="PNG")
+        storage.put(f"{code}/blank.png", buf.getvalue())
         est = _make_establishment(db, code)
         doc = ingest_corpus_document(
             db,
