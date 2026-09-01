@@ -1,18 +1,47 @@
-"""Documents + Evidence API: browse, page image serving, evidence detail."""
+"""Documents + Evidence API: browse, upload, page image serving, evidence detail."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.errors import NotFoundError
+from app.core.config import get_settings
+from app.core.errors import AppError, NotFoundError
+from app.core.logging import get_logger, get_request_id
 from app.db.session import get_db
-from app.models import Document, DocumentPage, Evidence, ExtractedTable
+from app.models import Document, DocumentPage, Establishment, Evidence, ExtractedTable
 from app.security import User, require_permission
+from app.services.audit.service import record_event
+from app.services.documents.pipeline import (
+    TABLE_COLUMNS,
+    ingest_document,
+    process_document,
+    sha256_bytes,
+)
 from app.services.storage import get_storage
 
 router = APIRouter(tags=["documents"])
+logger = get_logger("app.api.documents")
+
+# Content signatures (magic bytes) for the upload allowlist - the declared
+# Content-Type header is never trusted on its own (audit B-1).
+_UPLOAD_SIGNATURES: list[tuple[bytes, str]] = [
+    (b"\x89PNG\r\n\x1a\n", "image/png"),
+    (b"\xff\xd8\xff", "image/jpeg"),
+    (b"%PDF-", "application/pdf"),
+]
+
+
+def _detect_mime(data: bytes) -> str | None:
+    """Return the detected MIME type from magic bytes, or None if unknown."""
+    for signature, mime in _UPLOAD_SIGNATURES:
+        if data.startswith(signature):
+            return mime
+    return None
 
 
 @router.get("/documents")
@@ -47,6 +76,173 @@ def list_documents(
             for d in docs
         ],
         "count": len(docs),
+    }
+
+
+@router.post("/documents/upload", status_code=201, response_model=None)
+async def upload_document(
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("documents.upload")),
+    file: UploadFile = File(..., description="PNG, JPEG or PDF register page"),
+    establishment_id: str = Form(..., description="Existing establishment ID"),
+    doc_type: str = Form("unknown", description="Hint: wage_register / attendance_register / epf_statement / licence / unknown"),
+    period: str = Form("", description="e.g. 2025-Q1-M1"),
+) -> Response | dict:
+    """Upload one document page (multipart), ingest immutably and process.
+
+    Reuses the same ingest/process pipeline as the corpus flow - no duplicated
+    logic (audit B-1). Size + MIME are enforced from actual bytes (magic
+    numbers), not from client-declared headers.
+    """
+    settings = get_settings()
+    data = await file.read()
+
+    if not data:
+        raise AppError(
+            code="upload_empty",
+            message="Uploaded file is empty.",
+            status_code=422,
+        )
+    if len(data) > settings.max_upload_bytes:
+        raise AppError(
+            code="upload_too_large",
+            message=(
+                f"Uploaded file exceeds the {settings.max_upload_mb} MB limit."
+            ),
+            status_code=413,
+            details={"size_bytes": len(data), "limit_bytes": settings.max_upload_bytes},
+        )
+
+    detected = _detect_mime(data)
+    if detected is None or detected not in settings.upload_allowed_mime_list:
+        raise AppError(
+            code="unsupported_media_type",
+            message=(
+                f"Unsupported file type. Allowed: {', '.join(settings.upload_allowed_mime_list)}."
+            ),
+            status_code=415,
+            details={"detected": detected},
+        )
+
+    if doc_type not in ("unknown", *TABLE_COLUMNS.keys()):
+        raise AppError(
+            code="validation_error",
+            message=f"Unknown document type '{doc_type}'. Allowed: unknown, "
+            f"{', '.join(TABLE_COLUMNS.keys())}.",
+            status_code=422,
+        )
+
+    est = db.get(Establishment, establishment_id)
+    if est is None:
+        raise NotFoundError("Establishment", establishment_id)
+
+    filename = Path(file.filename or "upload").name
+    sha256 = sha256_bytes(data)
+
+    # idempotent re-upload: identical bytes for the same establishment return
+    # the already-ingested immutable document instead of a duplicate row
+    existing = db.execute(
+        select(Document).where(
+            Document.establishment_id == establishment_id,
+            Document.sha256 == sha256,
+        ).limit(1)
+    ).scalars().first()
+    if existing is not None:
+        record_event(
+            db,
+            actor=user.username,
+            actor_role=user.role.value,
+            action="document.upload_duplicate",
+            resource_type="document",
+            resource_id=existing.id,
+            status="duplicate",
+            request_id=get_request_id(),
+            metadata={"establishment": est.code, "sha256": sha256, "filename": filename[:120]},
+        )
+        db.commit()
+        return JSONResponse(
+            status_code=200,
+            content={
+                "id": existing.id,
+                "establishment_id": existing.establishment_id,
+                "doc_type": existing.doc_type,
+                "title": existing.title,
+                "period": existing.period,
+                "sha256": existing.sha256,
+                "size_bytes": existing.size_bytes,
+                "storage_key": existing.storage_key,
+                "status": existing.status,
+                "duplicate": True,
+                "note": "Identical file already on record (same SHA-256); original returned.",
+            },
+        )
+
+    document = ingest_document(
+        db=db,
+        establishment_id=establishment_id,
+        filename=filename,
+        data=data,
+        doc_type_hint=doc_type,
+        period=period,
+        mime_type=detected,
+    )
+    db.flush()
+    pages = list(
+        db.execute(
+            select(DocumentPage)
+            .where(DocumentPage.document_id == document.id)
+            .order_by(DocumentPage.page_number)
+        ).scalars().all()
+    )
+    run = process_document(db, document, pages)
+    record_event(
+        db,
+        actor=user.username,
+        actor_role=user.role.value,
+        action="document.uploaded",
+        resource_type="document",
+        resource_id=document.id,
+        status="success",
+        request_id=get_request_id(),
+        metadata={
+            "establishment": est.code,
+            "filename": filename[:120],
+            "doc_type": document.doc_type,
+            "sha256": document.sha256,
+            "size_bytes": document.size_bytes,
+            "processing_run": run.run_version,
+        },
+    )
+    db.commit()
+    logger.info(
+        "document.uploaded",
+        document_id=document.id,
+        establishment=est.code,
+        sha256=document.sha256,
+        by=user.username,
+    )
+    return {
+        "id": document.id,
+        "establishment_id": document.establishment_id,
+        "doc_type": document.doc_type,
+        "title": document.title,
+        "period": document.period,
+        "sha256": document.sha256,
+        "size_bytes": document.size_bytes,
+        "storage_key": document.storage_key,
+        "status": document.status,
+        "processing_run": {
+            "id": run.id,
+            "version": run.run_version,
+            "status": run.status,
+            "evidence_rows": run.evidence_count,
+            "field_count": run.field_count,
+        },
+        "note": (
+            "Original stored immutably (SHA-256 addressed). Processing used the "
+            "deterministic mock OCR provider; real documents require a real "
+            "OCR adapter (see docs/GOVT_ADOPTION_ROADMAP.md)."
+        ),
     }
 
 
@@ -118,6 +314,9 @@ def get_page_image(
     db: Session = Depends(get_db),
     user: User = Depends(require_permission("documents.read")),
 ) -> Response:
+    doc = db.get(Document, document_id)
+    if doc is None:
+        raise NotFoundError("Document", document_id)
     page = db.execute(
         select(DocumentPage)
         .where(DocumentPage.document_id == document_id)
@@ -128,8 +327,10 @@ def get_page_image(
     try:
         data = get_storage().get(page.image_key)
     except KeyError as exc:
-        raise HTTPException(404, f"Image object missing: {page.image_key}") from exc
-    return Response(content=data, media_type="image/png")
+        raise HTTPException(404, "Page image object missing.") from exc
+    # PDF uploads serve as PDF; images keep image/png (audit B-1 follow-up)
+    media = doc.mime_type or "image/png"
+    return Response(content=data, media_type=media)
 
 
 @router.get("/evidence/{evidence_id}")

@@ -6,6 +6,14 @@ on:
   pull_request:
 
 jobs:
+  compose:
+    # audit D-8: catch broken compose/Dockerfile config before merge
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate docker compose file
+        run: docker compose -f infra/compose/docker-compose.yml config -q
+
   backend:
     runs-on: ubuntu-latest
     steps:
@@ -39,6 +47,8 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint --if-present
+      - name: Tests
+        run: npm test --if-present
       - name: Build
         run: npm run build
         env:

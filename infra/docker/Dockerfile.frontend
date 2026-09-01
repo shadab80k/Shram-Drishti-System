@@ -1,4 +1,6 @@
 # Frontend image — Shram-Drishti AI dashboard
+# Build context is the REPO ROOT (see infra/compose/docker-compose.yml):
+#   docker build -f infra/docker/Dockerfile.frontend .
 FROM node:22-alpine AS builder
 WORKDIR /app
 COPY frontend/package*.json ./
@@ -9,8 +11,12 @@ RUN npm run build
 FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+ENV PORT=3000
+# standalone server reads PORT (audit D-7: hard-coded 3000 removed)
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
+# public/ carries only static assets (favicon etc.); keep the dir even when
+# empty so the standalone server's static handler does not 500 (audit D-7)
 COPY --from=builder /app/public ./public
 EXPOSE 3000
 CMD ["node", "server.js"]

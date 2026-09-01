@@ -1,0 +1,21 @@
+# Build context is the repo root for infra/docker/* Dockerfiles.
+# Keep host artifacts out of the images (audit D-7/D-8): node_modules from
+# the host would overwrite the container's `npm ci` output with
+# OS-specific binaries; .git/data must never enter an image.
+.git
+.github
+**/__pycache__
+**/.venv
+**/node_modules
+**/.next
+**/.mypy_cache
+**/.pytest_cache
+**/.ruff_cache
+data
+docs
+evaluation
+.zcode
+*.db
+.env
+.env.*
+!.env.example

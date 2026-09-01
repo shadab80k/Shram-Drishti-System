@@ -1,0 +1,1 @@
+# static assets mount point (favicon lives in src/app; keeps COPY valid)

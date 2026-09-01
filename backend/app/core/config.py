@@ -11,6 +11,10 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+class ProductionConfigError(RuntimeError):
+    """Raised at startup when production config is unsafe (audit D-9)."""
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
@@ -44,6 +48,53 @@ class Settings(BaseSettings):
     log_json: bool = True
 
     rate_limit_per_minute: int = 600
+
+    # Upload endpoint (audit B-1): max upload size in MB and allowed MIME types.
+    max_upload_mb: int = 25
+    upload_allowed_mimes: str = "image/png,image/jpeg,application/pdf"
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.max_upload_mb * 1024 * 1024
+
+    @property
+    def upload_allowed_mime_list(self) -> list[str]:
+        return [m.strip() for m in self.upload_allowed_mimes.split(",") if m.strip()]
+
+    def validate_production(self) -> None:
+        """Startup guard for APP_ENV=production (audit D-9).
+
+        Production must never run on the demo default CORS list or a
+        wildcard; require an explicit CORS_ORIGINS so a public deployment
+        cannot silently open the API to arbitrary origins.
+        """
+        if self.app_env != "production":
+            return
+        defaults = {
+            "http://localhost:3000,http://127.0.0.1:3000,"
+            "http://localhost:3001,http://127.0.0.1:3001,"
+            "http://localhost:3002,http://127.0.0.1:3002"
+        }
+        origins = self.cors_origin_list
+        problems: list[str] = []
+        if "*" in origins:
+            problems.append("CORS_ORIGINS contains '*'")
+        if not origins:
+            problems.append("CORS_ORIGINS is empty")
+        if self.cors_origins in defaults:
+            problems.append("CORS_ORIGINS still has the dev default value")
+        if any(o.startswith("http://localhost") or o.startswith("http://127.") for o in origins):
+            problems.append(
+                "CORS_ORIGINS contains a localhost/loopback origin"
+            )
+        if problems:
+            msg = (
+                "Production startup guard failed: "
+                + "; ".join(problems)
+                + ". Set APP_ENV=dev for local development, or configure an "
+                "explicit production CORS_ORIGINS."
+            )
+            raise ProductionConfigError(msg)
 
     @property
     def cors_origin_list(self) -> list[str]:

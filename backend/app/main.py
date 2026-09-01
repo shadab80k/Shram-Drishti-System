@@ -20,6 +20,7 @@ from app.core.errors import install_error_handlers
 from app.core.logging import RequestIDMiddleware, configure_logging, get_logger
 from app.core.providers.registry import validate_ai_safety
 from app.core.rate_limit import RateLimitMiddleware
+from app.core.security_headers import SecurityHeadersMiddleware
 
 
 def create_app() -> FastAPI:
@@ -49,6 +50,8 @@ def create_app() -> FastAPI:
     )
     app.add_middleware(RequestIDMiddleware)
     app.add_middleware(RateLimitMiddleware)
+    # outermost so every response - including error envelopes - is hardened
+    app.add_middleware(SecurityHeadersMiddleware)
 
     install_error_handlers(app)
 
@@ -65,6 +68,8 @@ def create_app() -> FastAPI:
     app.include_router(admin.router, prefix=prefix)
 
     guard = validate_ai_safety()
+    # audit D-9: refuse to boot in production on dev-default CORS origins
+    settings.validate_production()
     get_logger("app.startup").info(
         "startup",
         ai_mode=guard["ai_mode"],
