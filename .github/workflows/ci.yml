@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, playground]
   pull_request:
 
 jobs:
@@ -13,6 +13,60 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate docker compose file
         run: docker compose -f infra/compose/docker-compose.yml config -q
+
+  postgres-smoke:
+    # audit D-1: prove migrations + health/readiness against REAL PostgreSQL
+    # (not just the SQLite default) on every push.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: shram
+          POSTGRES_PASSWORD: shram
+          POSTGRES_DB: shram_drishti
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U shram"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+psycopg://shram:shram@localhost:5432/shram_drishti
+      STORAGE_PATH: ./data/pg_smoke_storage
+      EXTERNAL_AI_ENABLED: "false"
+      AI_MODE: mock
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Alembic migrations against PostgreSQL
+        working-directory: backend
+        run: python -m alembic upgrade head
+      - name: Health/readiness against PostgreSQL
+        working-directory: backend
+        run: |
+          python - <<'PY'
+          from fastapi.testclient import TestClient
+          from app.main import app
+
+          with TestClient(app) as client:
+              ready = client.get("/api/v1/health/ready")
+              assert ready.status_code == 200, ready.text
+              checks = ready.json()["checks"]
+              assert checks["database"] == "ok", checks
+              authed = client.get(
+                  "/api/v1/establishments",
+                  headers={"Authorization": "Bearer admin-token-1"},
+              )
+              assert authed.status_code == 200, authed.text
+              assert authed.json() == {"items": [], "count": 0}
+          print("postgres smoke: migrations + health/ready + API OK")
+          PY
 
   backend:
     runs-on: ubuntu-latest

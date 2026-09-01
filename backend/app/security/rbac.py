@@ -1,7 +1,8 @@
 """Role-based access control: roles, permissions, demo users, dependencies.
 
 Demo auth model (documented honestly in README):
-- Fixed demo tokens per role -> zero setup, offline, no secrets.
+- Demo tokens per role, rotatable via DEMO_TOKENS env (S-4) -> zero setup,
+  offline, no committed secrets in production.
 - `get_current_user` resolves a bearer token to a User; `require_permission`
   is the dependency factories used by routers to enforce actions.
 - This User/dependency contract is what a Parichay SSO / OIDC adapter would
@@ -14,6 +15,7 @@ from enum import StrEnum
 from fastapi import Depends, Request
 from pydantic import BaseModel
 
+from app.core.config import get_settings
 from app.core.errors import ForbiddenError, UnauthorizedError
 
 
@@ -99,13 +101,31 @@ ROLE_PERMISSIONS: dict[Role, set[str]] = {
     },
 }
 
-DEMO_USERS: dict[str, User] = {
-    "inspector-token-1": User(username="r.mehta", full_name="R. Mehta", role=Role.INSPECTOR),
-    "supervisor-token-1": User(username="a.sharma", full_name="A. Sharma", role=Role.SUPERVISOR),
-    "auditor-token-1": User(username="v.iyer", full_name="V. Iyer", role=Role.AUDITOR),
-    "kbadmin-token-1": User(username="s.rao", full_name="S. Rao", role=Role.KB_ADMIN),
-    "admin-token-1": User(username="admin", full_name="System Admin", role=Role.ADMIN),
-}
+def _build_demo_users() -> dict[str, User]:
+    """Demo token -> user map built from settings (S-4: tokens are
+    env-rotatable; token order maps to inspector..admin)."""
+    tokens = get_settings().demo_token_list
+    order = [
+        (Role.INSPECTOR, "r.mehta", "R. Mehta"),
+        (Role.SUPERVISOR, "a.sharma", "A. Sharma"),
+        (Role.AUDITOR, "v.iyer", "V. Iyer"),
+        (Role.KB_ADMIN, "s.rao", "S. Rao"),
+        (Role.ADMIN, "admin", "System Admin"),
+    ]
+    if len(tokens) != len(order):
+        msg = (
+            f"DEMO_TOKENS must contain exactly {len(order)} comma-separated "
+            f"tokens (inspector, supervisor, auditor, kb_admin, admin); "
+            f"got {len(tokens)}."
+        )
+        raise RuntimeError(msg)
+    return {
+        token: User(username=username, full_name=full_name, role=role)
+        for token, (role, username, full_name) in zip(tokens, order, strict=True)
+    }
+
+
+DEMO_USERS: dict[str, User] = _build_demo_users()
 
 
 def _eq(a: str, b: str) -> bool:

@@ -1,5 +1,7 @@
 """FastAPI application factory for Shram-Drishti AI."""
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -23,6 +25,15 @@ from app.core.rate_limit import RateLimitMiddleware
 from app.core.security_headers import SecurityHeadersMiddleware
 
 
+@asynccontextmanager
+async def _lifespan(_: FastAPI):
+    yield
+    # audit B-2: stop background workers cleanly on shutdown
+    from app.tasks import dispose_runner
+
+    dispose_runner(wait=False)
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     settings.ensure_dirs()
@@ -39,6 +50,7 @@ def create_app() -> FastAPI:
         version="0.1.0",
         docs_url="/docs",
         redoc_url="/redoc",
+        lifespan=_lifespan,
     )
 
     app.add_middleware(
@@ -68,8 +80,10 @@ def create_app() -> FastAPI:
     app.include_router(admin.router, prefix=prefix)
 
     guard = validate_ai_safety()
-    # audit D-9: refuse to boot in production on dev-default CORS origins
-    settings.validate_production()
+    # audits D-9 + S-4: refuse unsafe production config; log non-fatal warnings
+    warnings = settings.validate_production()
+    if warnings:
+        get_logger("app.startup").warning("startup.config_warnings", warnings=warnings)
     get_logger("app.startup").info(
         "startup",
         ai_mode=guard["ai_mode"],

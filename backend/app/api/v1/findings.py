@@ -8,7 +8,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import NotFoundError
-from app.core.logging import get_logger
+from app.core.logging import get_logger, get_request_id
+from app.core.masking import mask_text
 from app.db.session import get_db
 from app.models import (
     ComplianceRequirement,
@@ -116,7 +117,7 @@ def get_finding(
                 "doc_type": doc.doc_type if doc else "",
                 "page_number": ev.page_number,
                 "bbox": ev.bbox_json,
-                "extracted_text": ev.extracted_text,
+                "extracted_text": mask_text(ev.extracted_text),
                 "confidence": ev.confidence,
                 "document_sha256": ev.document_sha256,
                 "image_key": doc.storage_key if doc else "",
@@ -205,6 +206,7 @@ def patch_finding_status(
         role=user.role.value,
         note=update.note,
         is_accurate=update.is_accurate,
+        request_id=get_request_id(),
     )
     return {"id": finding.id, "status": finding.status, "reviewer": user.username}
 
@@ -217,6 +219,11 @@ def post_finding_note(
     user: User = Depends(require_permission("findings.add_note")),
 ) -> dict:
     feedback = add_note(
-        db, finding_id=finding_id, reviewer=user.username, role=user.role.value, note=body.note
+        db,
+        finding_id=finding_id,
+        reviewer=user.username,
+        role=user.role.value,
+        note=body.note,
+        request_id=get_request_id(),
     )
     return {"id": feedback.id, "ok": True}

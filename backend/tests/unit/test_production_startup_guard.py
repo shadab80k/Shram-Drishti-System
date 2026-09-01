@@ -55,8 +55,14 @@ class TestValidateProduction:
             s.validate_production()
 
     def test_production_with_explicit_origin_accepted(self):
-        s = _prod_settings("https://labour.example.gov.in")
-        s.validate_production()  # explicit origin: must pass
+        # Phase 4 (S-4): production now also requires rotated demo tokens
+        s = Settings(
+            app_env="production",
+            cors_origins="https://labour.example.gov.in",
+            demo_tokens="rot-insp-1,rot-sup-2,rot-aud-3,rot-kb-4,rot-admin-5",
+            database_url="sqlite:///./data/test_prod_guard.db",
+        )
+        s.validate_production()  # explicit origin + rotated tokens: pass
 
     def test_loopback_rejected_even_mixed_in(self):
         s = _prod_settings("https://labour.example.gov.in,http://127.0.0.1:3000")

@@ -45,3 +45,6 @@ data/*.db-shm
 
 # Session artifacts
 .zcode/
+
+# pytest scratch storage/DB (regenerated per run)
+data/test_tmp/

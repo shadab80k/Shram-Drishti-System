@@ -30,6 +30,10 @@ class ObjectStorage(ABC):
     def public_url(self, key: str) -> str:
         """A URL/path under which a stored object can be served."""
 
+    def list_keys(self) -> list[str]:  # noqa: B027 - optional capability
+        """All keys currently in the store (integrity/orphan checks)."""
+        return []
+
     def assert_writable(self) -> None:  # noqa: B027 - default no-op for read-only backends
         """Raise if the backend cannot currently accept writes."""
 
@@ -86,6 +90,13 @@ class LocalFilesystemStorage(ObjectStorage):
 
     def exists(self, key: str) -> bool:
         return self._resolve(key).exists()
+
+    def list_keys(self) -> list[str]:
+        return sorted(
+            p.relative_to(self.root).as_posix()
+            for p in self.root.rglob("*")
+            if p.is_file()
+        )
 
     def public_url(self, key: str) -> str:
         return f"/api/v1/storage/{key}"

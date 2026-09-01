@@ -141,6 +141,7 @@ def process_document(
 
     all_text_parts: list[str] = []
     line_conf_by_page: dict[int, dict[str, float]] = {}
+    line_bbox_by_page: dict[int, dict[str, tuple[int, int, int, int]]] = {}
     for page in sorted(pages, key=lambda p: p.page_number):
         result = ocr.run_from_key(page.image_key, page.page_number, noise_pct=noise_pct)
         page.ocr_text = result.text
@@ -149,6 +150,13 @@ def process_document(
             round(sum(confidences) / len(confidences), 3) if confidences else 0.0
         )
         line_conf_by_page[page.page_number] = {ln.text: ln.confidence for ln in result.lines}
+        # A-1: keep row geometry so table-cell evidence can cite the exact
+        # region on the page it was extracted from
+        line_bbox_by_page[page.page_number] = {
+            ln.text: (ln.bbox[0], ln.bbox[1], ln.bbox[2], ln.bbox[3])
+            for ln in result.lines
+            if ln.bbox
+        }
         all_text_parts.append(result.text)
 
         for ln in result.lines:
@@ -202,9 +210,14 @@ def process_document(
             if cells[0].strip().upper() == columns[0].strip().upper():
                 continue  # header row rendered as data line
             row_conf = line_conf_by_page.get(page.page_number, {}).get(line_text, page.ocr_confidence)
+            # A-1: source row bbox (from OCR/GT) split into per-column cell
+            # regions, so each table-cell evidence row stays traceable to the
+            # exact page region it came from
+            row_bbox = line_bbox_by_page.get(page.page_number, {}).get(line_text)
+            n_cols = len(columns)
             row_dict: dict = {}
-            for col, value in zip(columns, cells, strict=True):
-                bbox = None
+            for col_idx, (col, value) in enumerate(zip(columns, cells, strict=True)):
+                bbox = _cell_bbox(list(row_bbox), col_idx, n_cols) if row_bbox else None
                 ev = Evidence(
                     document_id=document.id,
                     page_number=page.page_number,
@@ -226,7 +239,7 @@ def process_document(
                         page_number=page.page_number,
                         name=f"{document.doc_type}.{col}",
                         value=value,
-                        bbox_json=None,
+                        bbox_json=bbox,
                         confidence=row_conf,
                     )
                 )

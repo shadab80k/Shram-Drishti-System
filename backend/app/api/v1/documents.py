@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.errors import AppError, NotFoundError
 from app.core.logging import get_logger, get_request_id
+from app.core.masking import mask_text
 from app.db.session import get_db
 from app.models import Document, DocumentPage, Establishment, Evidence, ExtractedTable
 from app.security import User, require_permission
@@ -26,6 +27,12 @@ from app.services.storage import get_storage
 
 router = APIRouter(tags=["documents"])
 logger = get_logger("app.api.documents")
+
+# S-8: PII-shaped tokens are masked in API responses at the presentation
+# boundary. Raw evidence in the DB stays byte-identical for provenance; only
+# this display layer applies masking. A masked response is annotated so
+# consumers never mistake it for the stored original.
+_MASKED_NOTE = "PII-shaped values are masked at the API boundary; stored evidence remains raw and immutable."
 
 # Content signatures (magic bytes) for the upload allowlist - the declared
 # Content-Type header is never trusted on its own (audit B-1).
@@ -350,13 +357,15 @@ def get_evidence(
         "doc_type": doc.doc_type if doc else "",
         "page_number": ev.page_number,
         "kind": ev.kind,
-        "label": ev.label,
-        "extracted_text": ev.extracted_text,
+        "label": mask_text(ev.label),
+        "extracted_text": mask_text(ev.extracted_text),
         "bbox": ev.bbox_json,
         "confidence": ev.confidence,
         "document_sha256": ev.document_sha256,
         "processing_run_id": ev.processing_run_id,
         "image_url": f"/api/v1/documents/{ev.document_id}/pages/{ev.page_number}/image",
+        "masked": True,
+        "masking_note": _MASKED_NOTE,
         "provenance": "Every evidence row pins document, page, region and content hash.",
     }
 
@@ -383,12 +392,14 @@ def document_evidence(
                 "id": e.id,
                 "page_number": e.page_number,
                 "kind": e.kind,
-                "label": e.label,
-                "extracted_text": e.extracted_text,
+                "label": mask_text(e.label),
+                "extracted_text": mask_text(e.extracted_text),
                 "bbox": e.bbox_json,
                 "confidence": e.confidence,
             }
             for e in rows
         ],
         "count": len(rows),
+        "masked": True,
+        "masking_note": _MASKED_NOTE,
     }

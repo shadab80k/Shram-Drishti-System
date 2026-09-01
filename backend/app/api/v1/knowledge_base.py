@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import NotFoundError
-from app.core.logging import get_logger
+from app.core.logging import get_logger, get_request_id
 from app.db.session import get_db
 from app.models import (
     ComplianceRequirement,
@@ -158,6 +158,7 @@ def approve_kb_requirement(
         action="kb.requirement_approved",
         resource_type="requirement",
         resource_id=requirement_id,
+        request_id=get_request_id(),
         metadata={"requirement_code": req.requirement_code},
     )
     db.commit()
