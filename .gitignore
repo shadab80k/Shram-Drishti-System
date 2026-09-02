@@ -48,3 +48,5 @@ data/*.db-shm
 
 # pytest scratch storage/DB (regenerated per run)
 data/test_tmp/
+# dev-run DB/artifacts created when the API runs from backend/
+backend/data/

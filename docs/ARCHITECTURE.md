@@ -210,7 +210,8 @@ disposes the runner on shutdown. A Redis/Celery adapter would implement the same
 
 ## 10. Frontend
 
-Next.js 14 App Router, TypeScript, Tailwind, Recharts. Dark gov-tech theme, role
+Next.js 14 App Router, TypeScript, Tailwind, Recharts. Left-sidebar workspace shell with
+shimmer skeleton loading and animated page transitions, role
 switcher (demo RBAC). Pages: Overview, Establishments (+detail with factor decomposition,
 cross-doc facts, Copilot), Findings (+verification-first detail with bbox evidence viewer,
 requirement panel, decision form, review history), **Documents (list + drag-&-drop upload

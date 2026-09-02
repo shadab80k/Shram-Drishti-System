@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Navbar } from "@/components/Navbar";
+import { Sidebar } from "@/components/Sidebar";
 
 export const metadata: Metadata = {
   title: "Shram-Drishti AI | Inspection Priority Dashboard",
@@ -16,15 +16,18 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="antialiased">
-        <Navbar />
-        <main className="mx-auto max-w-[1400px] px-4 pb-16 pt-6 sm:px-6">
-          {children}
-        </main>
-        <footer className="border-t border-[#1e2a44] px-6 py-4 text-center text-xs text-[#8fa3c0]">
-          Shram-Drishti AI — reference implementation with synthetic demo data.
-          Risk scores guide inspection priority only; they are not legal
-          conclusions. Final decisions rest with the inspector.
-        </footer>
+        <Sidebar />
+        {/* content sits beside the fixed 260px sidebar on desktop */}
+        <div className="lg:pl-[260px]">
+          <main className="mx-auto max-w-[1280px] px-4 pb-16 pt-6 sm:px-8">{children}</main>
+          <footer className="border-t border-[#e7e9ee] bg-white px-6 py-5">
+            <p className="mx-auto max-w-[1280px] text-center text-xs leading-relaxed text-[#667085]">
+              <span className="font-semibold text-[#344054]">Shram-Drishti AI</span> — reference
+              implementation with synthetic demo data. Risk scores guide inspection priority only;
+              they are not legal conclusions. Final decisions rest with the inspector.
+            </p>
+          </footer>
+        </div>
       </body>
     </html>
   );

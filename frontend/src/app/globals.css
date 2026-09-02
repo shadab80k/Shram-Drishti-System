@@ -2,57 +2,163 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Shram-Drishti dark gov-tech theme */
+/*
+ * Shram-Drishti AI — "Workspace" enterprise dashboard theme (v3, from scratch).
+ * Left-sidebar app shell (Power BI / Looker Studio style), soft-grey canvas,
+ * white surfaces, single decisive primary blue.
+ */
+
 :root {
-  --bg: #0b1220;
-  --panel: #101a2e;
-  --panel-2: #0d1626;
-  --border: #1e2a44;
-  --text: #e5edf9;
-  --muted: #8fa3c0;
-  --accent: #3b82f6;
-  --accent-2: #60a5fa;
-  --saffron: #f59e0b;
-  --green: #22c55e;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --border: #e7e9ee;
+  --border-soft: #eef0f3;
+  --text: #101828;
+  --muted: #667085;
+  --label: #98a2b3;
+  --primary: #0b57d0;
+  --primary-dark: #0a4cb3;
+  --primary-soft: #eaf1fd;
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
   color: var(--text);
-  background:
-    radial-gradient(1200px 600px at 80% -10%, rgba(59, 130, 246, 0.14), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, rgba(245, 158, 11, 0.08), transparent 55%),
-    var(--bg);
-  font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
 }
 
+/* Surface */
 .card {
-  background: linear-gradient(180deg, rgba(16, 26, 46, 0.9), rgba(13, 22, 38, 0.9));
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  transition: box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.card:hover {
+  border-color: var(--border);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 4px 12px -2px rgba(16, 24, 40, 0.06);
 }
 
+/* Status pill (borderless tonal) */
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.3rem;
   border-radius: 999px;
-  padding: 0.1rem 0.6rem;
-  font-size: 0.7rem;
+  padding: 0.18rem 0.7rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.03em;
-  border: 1px solid var(--border);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 
+/* Focus */
+*:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Inputs */
+.field {
+  border-radius: 10px;
+  border: 1px solid #d0d5dd;
+  background: var(--surface);
+  color: var(--text);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.field:hover {
+  border-color: #98a2b3;
+}
+.field:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.12);
+}
+.field::placeholder {
+  color: #98a2b3;
+}
+
+/* Primary action */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+  padding: 0.55rem 1.1rem;
+  font-size: 0.875rem;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 1px 2px rgba(11, 87, 208, 0.3);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-dark);
+}
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---- smooth experience ---- */
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.page-in {
+  animation: page-in 0.3s cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* shimmer skeletons */
+.skeleton {
+  background: linear-gradient(90deg, #f0f2f5 25%, #e9ecf1 37%, #f0f2f5 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.3s ease-in-out infinite;
+  border-radius: 8px;
+}
+@keyframes shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-in {
+    animation: none;
+  }
+  .skeleton {
+    animation: none;
+    background: #f0f2f5;
+  }
+}
+
+/* Scrollbars */
 .scrollbar-thin::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: #24314f;
+  background: #c9ced6;
   border-radius: 3px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: #aab1bd;
 }

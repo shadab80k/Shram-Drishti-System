@@ -73,9 +73,14 @@ export function CopilotChat({
   ];
 
   return (
-    <div className="card flex h-full flex-col">
-      <div className="border-b border-[#1e2a44] px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#8fa3c0]">
-        Inspector Copilot · grounded, deterministic
+    <div className="card flex h-full flex-col overflow-hidden">
+      <div className="flex items-center gap-2 border-b border-[#e7e9ee] bg-[#f8f9fc] px-4 py-2.5">
+        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#0b57d0] to-[#6941c6] text-[10px] font-bold text-white">
+          AI
+        </div>
+        <span className="text-xs font-semibold uppercase tracking-wider text-[#667085]">
+          Inspector Copilot · grounded, deterministic
+        </span>
       </div>
       <div className="scrollbar-thin flex-1 space-y-3 overflow-y-auto px-4 py-3 text-sm" style={{ maxHeight: 420 }}>
         {messages.map((m, i) => (
@@ -83,59 +88,62 @@ export function CopilotChat({
             key={i}
             className={
               m.role === "user"
-                ? "ml-auto max-w-[85%] rounded-lg bg-[#1e3a5f] px-3 py-2"
-                : "max-w-[92%] rounded-lg border border-[#1e2a44] bg-[#0d1626] px-3 py-2"
+                ? "ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-[#0b57d0] px-3 py-2 text-white"
+                : "max-w-[92%] rounded-2xl rounded-bl-md border border-[#e7e9ee] bg-[#f8f9fc] px-3 py-2"
             }
           >
             {m.role === "copilot" ? (
-              <div className="mb-1 flex items-center gap-2 text-[10px] uppercase tracking-wider text-[#8fa3c0]">
+              <div className="mb-1 flex items-center gap-2 text-[10px] uppercase tracking-wider text-[#98a2b3]">
                 copilot
                 {m.grounded === true ? (
-                  <span className="chip border-emerald-500/40 bg-emerald-500/10 text-emerald-300">
-                    grounded
-                  </span>
+                  <span className="chip bg-[#e2f4e9] text-[#1a7f37]">grounded</span>
                 ) : m.grounded === false ? (
-                  <span className="chip border-amber-500/40 bg-amber-500/10 text-amber-300">
-                    ungrounded
-                  </span>
+                  <span className="chip bg-[#fef4d9] text-[#9a6b00]">ungrounded</span>
                 ) : null}
               </div>
             ) : null}
-            <div className="whitespace-pre-wrap leading-relaxed">{m.text}</div>
+            <div className="whitespace-pre-wrap leading-relaxed text-[#344054]">{m.text}</div>
           </div>
         ))}
         {busy ? (
-          <div className="text-xs text-[#8fa3c0]">copilot is checking records…</div>
+          <div className="flex items-center gap-1.5 text-xs text-[#98a2b3]">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#0b57d0]" />
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#0b57d0] [animation-delay:150ms]" />
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#0b57d0] [animation-delay:300ms]" />
+            copilot is checking records…
+          </div>
         ) : null}
       </div>
-      <div className="flex flex-wrap gap-1 border-t border-[#1e2a44] px-3 py-2">
+      <div className="flex flex-wrap gap-1.5 border-t border-[#e7e9ee] bg-white px-3 py-2">
         {suggestions.map((s) => (
           <button
             key={s}
             onClick={() => ask(s)}
-            className="chip border-[#24314f] bg-[#101a2e] text-[#8fa3c0] transition-colors hover:text-white"
+            className="chip cursor-pointer border-[#e7e9ee] bg-[#f8f9fc] text-[#667085] transition-colors hover:border-[#aab4c5] hover:bg-[#f2f4f7] hover:text-[#101828]"
           >
             {s}
           </button>
         ))}
       </div>
       <form
-        className="flex gap-2 border-t border-[#1e2a44] p-3"
+        className="flex gap-2 border-t border-[#e7e9ee] p-3"
         onSubmit={(e) => {
           e.preventDefault();
           ask(input);
         }}
       >
+        <label className="sr-only" htmlFor="copilot-input">Ask the copilot</label>
         <input
+          id="copilot-input"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask about this case…"
-          className="flex-1 rounded-md border border-[#1e2a44] bg-[#0d1626] px-3 py-2 text-sm outline-none placeholder:text-[#5a6f8f] focus:border-[#3b82f6]"
+          className="field flex-1 px-3 py-2 text-sm"
         />
         <button
           type="submit"
           disabled={busy}
-          className="rounded-md bg-[#1d4ed8] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#2563eb] disabled:opacity-50"
+          className="rounded-lg bg-[#0b57d0] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0a4cb3] disabled:opacity-50"
         >
           Ask
         </button>
