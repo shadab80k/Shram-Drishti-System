@@ -155,20 +155,20 @@ export function UploadPanel({ onUploaded }: Props) {
   const canSubmit = Boolean(file && establishmentId) && !busy;
 
   return (
-    <section className="card p-4" aria-label="Upload documents">
-      <h2 className="font-semibold">Upload Documents</h2>
-      <p className="mt-1 text-xs text-slate-500">
+    <section className="card p-5" aria-label="Upload documents">
+      <h2 className="text-base font-semibold text-[#101828]">Upload Documents</h2>
+      <p className="mt-1 text-xs text-[#98a2b3]">
         PNG, JPEG or PDF · max {MAX_UPLOAD_MB} MB · stored immutably with SHA-256
       </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <label className="block text-sm">
-          <span className="mb-1 block text-xs font-medium text-slate-400">Establishment</span>
+          <span className="mb-1 block text-xs font-medium text-[#667085]">Establishment</span>
           <select
             value={establishmentId}
             onChange={(e) => setEstablishmentId(e.target.value)}
             disabled={busy || establishments.length === 0}
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm disabled:opacity-50"
+            className="field w-full px-3 py-2 text-sm disabled:opacity-50"
           >
             {establishments.length === 0 && <option value="">No establishments</option>}
             {establishments.map((est) => (
@@ -180,12 +180,12 @@ export function UploadPanel({ onUploaded }: Props) {
         </label>
 
         <label className="block text-sm">
-          <span className="mb-1 block text-xs font-medium text-slate-400">Document type</span>
+          <span className="mb-1 block text-xs font-medium text-[#667085]">Document type</span>
           <select
             value={docType}
             onChange={(e) => setDocType(e.target.value)}
             disabled={busy}
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm disabled:opacity-50"
+            className="field w-full px-3 py-2 text-sm disabled:opacity-50"
           >
             {DOC_TYPES.map((t) => (
               <option key={t} value={t}>
@@ -196,8 +196,8 @@ export function UploadPanel({ onUploaded }: Props) {
         </label>
 
         <label className="block text-sm">
-          <span className="mb-1 block text-xs font-medium text-slate-400">
-            Period <span className="text-slate-600">(optional)</span>
+          <span className="mb-1 block text-xs font-medium text-[#667085]">
+            Period <span className="text-[#98a2b3]">(optional)</span>
           </span>
           <input
             type="text"
@@ -205,7 +205,7 @@ export function UploadPanel({ onUploaded }: Props) {
             onChange={(e) => setPeriod(e.target.value)}
             placeholder="e.g. 2025-Q1-M1"
             disabled={busy}
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm disabled:opacity-50"
+            className="field w-full px-3 py-2 text-sm disabled:opacity-50"
           />
         </label>
       </div>
@@ -227,12 +227,12 @@ export function UploadPanel({ onUploaded }: Props) {
             inputRef.current?.click();
           }
         }}
-        className={`mt-4 cursor-pointer rounded-lg border-2 border-dashed p-6 text-center transition-colors ${
+        className={`mt-4 cursor-pointer rounded-xl border-2 border-dashed p-6 text-center transition-colors ${
           dragOver
-            ? "border-sky-500 bg-sky-500/10"
+            ? "border-[#0b57d0] bg-[#eaf1fd]"
             : fileError
-              ? "border-red-500/50 bg-red-500/5"
-              : "border-slate-700 bg-slate-900/40 hover:border-slate-500"
+              ? "border-red-400 bg-red-50"
+              : "border-[#dadce0] bg-[#f8f9fc] hover:border-[#aab4c5] hover:bg-[#f2f4f7]"
         }`}
       >
         <input
@@ -245,23 +245,35 @@ export function UploadPanel({ onUploaded }: Props) {
         />
         {file ? (
           <div>
-            <p className="text-sm font-medium text-slate-200">{file.name}</p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="text-sm font-medium text-[#101828]">{file.name}</p>
+            <p className="mt-1 text-xs text-[#667085]">
               {(file.size / 1024).toFixed(0)} KB · click to replace
             </p>
           </div>
         ) : (
           <div>
-            <p className="text-sm text-slate-300">
-              Drop a register page here, or <span className="text-sky-400 underline">browse files</span>
+            <svg
+              viewBox="0 0 24 24"
+              className="mx-auto h-8 w-8 text-[#98a2b3]"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            >
+              <path d="M12 16V4m0 0L8 8m4-4 4 4" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" strokeLinecap="round" />
+            </svg>
+            <p className="mt-2 text-sm text-[#344054]">
+              Drop a register page here, or{" "}
+              <span className="font-medium text-[#0b57d0] underline">browse files</span>
             </p>
-            <p className="mt-1 text-xs text-slate-500">PNG, JPEG or PDF · max {MAX_UPLOAD_MB} MB</p>
+            <p className="mt-1 text-xs text-[#98a2b3]">PNG, JPEG or PDF · max {MAX_UPLOAD_MB} MB</p>
           </div>
         )}
       </div>
 
       {fileError && (
-        <p role="alert" className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+        <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {fileError}
         </p>
       )}
@@ -272,12 +284,12 @@ export function UploadPanel({ onUploaded }: Props) {
           type="button"
           onClick={() => void submit()}
           disabled={!canSubmit}
-          className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-lg bg-[#0b57d0] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0a4cb3] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {busy ? "Uploading…" : "Upload & Process"}
         </button>
         {busy && (
-          <span role="status" className="text-xs text-slate-400">
+          <span role="status" className="text-xs text-[#667085]">
             Ingesting, hashing and running the processing pipeline…
           </span>
         )}
@@ -288,40 +300,40 @@ export function UploadPanel({ onUploaded }: Props) {
           role="status"
           className={`mt-4 rounded-lg border px-4 py-3 text-sm ${
             result.duplicate
-              ? "border-amber-500/40 bg-amber-500/10"
-              : "border-emerald-500/40 bg-emerald-500/10"
+              ? "border-amber-200 bg-amber-50"
+              : "border-green-200 bg-green-50"
           }`}
         >
           {result.duplicate ? (
-            <p className="font-medium text-amber-300">
+            <p className="font-medium text-amber-800">
               Duplicate upload — identical file (same SHA-256) already on record. The original
               document was returned; nothing new was stored.
             </p>
           ) : (
-            <p className="font-medium text-emerald-300">
+            <p className="font-medium text-green-800">
               Upload successful — document ingested immutably and processed.
             </p>
           )}
-          <dl className="mt-2 grid gap-x-6 gap-y-1 text-xs text-slate-300 sm:grid-cols-2">
+          <dl className="mt-2 grid gap-x-6 gap-y-1 text-xs text-[#344054] sm:grid-cols-2">
             <div>
-              <dt className="inline text-slate-500">Document ID: </dt>
+              <dt className="inline text-[#98a2b3]">Document ID: </dt>
               <dd className="inline font-mono">{result.id}</dd>
             </div>
             <div>
-              <dt className="inline text-slate-500">Type: </dt>
+              <dt className="inline text-[#98a2b3]">Type: </dt>
               <dd className="inline">{(DOC_TYPE_LABELS[result.doc_type] ?? result.doc_type)}</dd>
             </div>
             <div className="sm:col-span-2">
-              <dt className="inline text-slate-500">SHA-256: </dt>
+              <dt className="inline text-[#98a2b3]">SHA-256: </dt>
               <dd className="inline font-mono break-all">{result.sha256}</dd>
             </div>
             <div>
-              <dt className="inline text-slate-500">Status: </dt>
+              <dt className="inline text-[#98a2b3]">Status: </dt>
               <dd className="inline">{result.status}</dd>
             </div>
             {result.processing_run && (
               <div>
-                <dt className="inline text-slate-500">Processing run: </dt>
+                <dt className="inline text-[#98a2b3]">Processing run: </dt>
                 <dd className="inline font-mono">
                   {result.processing_run.version} ({result.processing_run.status})
                 </dd>
@@ -330,7 +342,7 @@ export function UploadPanel({ onUploaded }: Props) {
           </dl>
           <Link
             href={`/documents/${result.id}`}
-            className="mt-2 inline-block text-sm text-sky-400 hover:underline"
+            className="mt-2 inline-block text-sm font-medium text-[#0b57d0] hover:underline"
           >
             Open document viewer →
           </Link>

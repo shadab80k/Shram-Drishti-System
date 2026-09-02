@@ -65,46 +65,63 @@ export default function DocumentPage({ params }: { params: { id: string } }) {
   }, [doc, pageIdx]);
 
   if (error) return <ErrorBanner message={error} />;
-  if (!doc) return <p className="text-slate-400">Loading document…</p>;
+  if (!doc) {
+    return (
+      <div className="page-in space-y-7" role="status" aria-live="polite">
+        <p className="text-sm text-[#98a2b3]">Loading document…</p>
+        <div className="card space-y-3 p-6">
+          <div className="skeleton h-8 w-1/2" />
+          <div className="skeleton h-4 w-1/3" />
+        </div>
+        <div className="skeleton h-48 rounded-[14px]" />
+        <div className="skeleton h-[480px] rounded-[14px]" />
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-6">
+    <div className="page-in space-y-7">
       <header>
-        <h1 className="text-2xl font-bold">{doc.title}</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          {doc.doc_type.replace(/_/g, " ")} · period {doc.period} · status {doc.status}
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0b57d0]">
+          {doc.doc_type.replace(/_/g, " ")}
         </p>
-        <p className="mt-1 font-mono text-xs text-slate-500">
+        <h1 className="mt-1 text-[22px] font-semibold tracking-tight text-[#101828]">
+          {doc.title}
+        </h1>
+        <p className="mt-1 text-[13px] text-[#667085]">
+          Period {doc.period} · status {doc.status}
+        </p>
+        <p className="mt-1 font-mono text-[11px] text-[#98a2b3]">
           sha256: {doc.sha256.slice(0, 32)}… · storage: {doc.storage_key}
         </p>
-        <p className="mt-1 text-xs text-slate-500">{doc.immutability_note}</p>
+        <p className="mt-1 text-xs text-[#98a2b3]">{doc.immutability_note}</p>
       </header>
 
-      <section className="card p-4">
-        <h2 className="font-semibold">Processing runs (versioned)</h2>
-        <div className="mt-3 overflow-x-auto">
+      <section className="card p-6">
+        <h2 className="text-sm font-semibold text-[#101828]">Processing runs (versioned)</h2>
+        <div className="mt-3 overflow-x-auto rounded-xl border border-[#eef0f3]">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-slate-800 text-left text-xs uppercase tracking-wide text-slate-500">
-                <th className="p-2">Version</th>
-                <th className="p-2">OCR</th>
-                <th className="p-2">Classified as</th>
-                <th className="p-2">Class conf.</th>
-                <th className="p-2">Fields</th>
-                <th className="p-2">Evidence</th>
-                <th className="p-2">Duration</th>
+              <tr className="border-b border-[#eef0f3] bg-[#f8f9fc] text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[#98a2b3]">
+                <th className="p-2.5">Version</th>
+                <th className="p-2.5">OCR</th>
+                <th className="p-2.5">Classified as</th>
+                <th className="p-2.5">Class conf.</th>
+                <th className="p-2.5">Fields</th>
+                <th className="p-2.5">Evidence</th>
+                <th className="p-2.5">Duration</th>
               </tr>
             </thead>
             <tbody>
               {doc.processing_runs.map((r) => (
-                <tr key={r.id} className="border-b border-slate-800/50">
-                  <td className="p-2 font-mono text-xs">{r.version}</td>
-                  <td className="p-2 text-slate-400">{r.ocr_provider}</td>
-                  <td className="p-2 text-slate-300">{r.classifier?.replace(/_/g, " ")}</td>
-                  <td className="p-2 tabular-nums">{r.classifier_confidence.toFixed(2)}</td>
-                  <td className="p-2 tabular-nums">{r.fields}</td>
-                  <td className="p-2 tabular-nums">{r.evidence}</td>
-                  <td className="p-2 tabular-nums text-slate-400">{r.duration_ms.toFixed(0)}ms</td>
+                <tr key={r.id} className="border-b border-[#f2f4f7] last:border-0">
+                  <td className="p-2.5 font-mono text-xs font-semibold text-[#0b57d0]">{r.version}</td>
+                  <td className="p-2.5 text-[#667085]">{r.ocr_provider}</td>
+                  <td className="p-2.5 text-[#344054]">{r.classifier?.replace(/_/g, " ")}</td>
+                  <td className="p-2.5 tabular-nums">{r.classifier_confidence.toFixed(2)}</td>
+                  <td className="p-2.5 tabular-nums">{r.fields}</td>
+                  <td className="p-2.5 tabular-nums">{r.evidence}</td>
+                  <td className="p-2.5 tabular-nums text-[#667085]">{r.duration_ms.toFixed(0)}ms</td>
                 </tr>
               ))}
             </tbody>
@@ -112,13 +129,13 @@ export default function DocumentPage({ params }: { params: { id: string } }) {
         </div>
       </section>
 
-      <section className="card p-4">
-        <h2 className="font-semibold">Extracted tables</h2>
-        <ul className="mt-2 flex flex-wrap gap-2 text-sm">
+      <section className="card p-6">
+        <h2 className="text-sm font-semibold text-[#101828]">Extracted tables</h2>
+        <ul className="mt-3 flex flex-wrap gap-2 text-sm">
           {doc.tables.map((t, i) => (
-            <li key={i} className="rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-1.5">
-              <span className="text-slate-200">{t.name}</span>{" "}
-              <span className="text-xs text-slate-500">
+            <li key={i} className="rounded-lg border border-[#eef0f3] bg-[#f8f9fc] px-3 py-1.5">
+              <span className="font-medium text-[#101828]">{t.name}</span>{" "}
+              <span className="text-xs text-[#98a2b3]">
                 p{t.page} · {t.row_count} rows · {t.columns.join("/")}
               </span>
             </li>
@@ -126,18 +143,19 @@ export default function DocumentPage({ params }: { params: { id: string } }) {
         </ul>
       </section>
 
-      <section className="card p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-semibold">Pages</h2>
-          <div className="flex items-center gap-3">
+      <section className="card p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-[#101828]">Pages</h2>
+          <div className="flex flex-wrap items-center gap-2">
             {doc.pages.map((p, i) => (
               <button
                 key={p.id}
                 onClick={() => setPageIdx(i)}
-                className={`rounded px-2 py-1 text-xs ${
+                aria-pressed={i === pageIdx}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
                   i === pageIdx
-                    ? "bg-sky-600 text-white"
-                    : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                    ? "bg-[#0b57d0] text-white shadow-sm"
+                    : "bg-[#f2f4f7] text-[#475467] hover:bg-[#eef0f3]"
                 }`}
               >
                 p{p.page_number} · {(p.ocr_confidence * 100).toFixed(0)}%
@@ -149,10 +167,10 @@ export default function DocumentPage({ params }: { params: { id: string } }) {
           <img
             src={imgUrl}
             alt={`Page ${doc.pages[pageIdx]?.page_number}`}
-            className="mx-auto max-w-4xl rounded-lg border border-slate-700"
+            className="mx-auto max-w-4xl rounded-xl border border-[#eef0f3] shadow-sm"
           />
         ) : (
-          <p className="text-sm text-slate-500">Loading page image…</p>
+          <div className="skeleton mx-auto h-[420px] max-w-4xl rounded-xl" aria-hidden="true" />
         )}
       </section>
     </div>

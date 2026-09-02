@@ -47,13 +47,13 @@ export function EvidenceImage({ ev }: { ev: EvidenceItem }) {
   const bbox = ev.bbox;
 
   return (
-    <div className="relative w-full overflow-hidden rounded-lg border border-[#1e2a44] bg-[#0d1626]">
+    <div className="relative w-full overflow-hidden rounded-lg border border-[#e7e9ee] bg-[#f8f9fc]">
       {loading ? (
-        <div className="flex h-64 items-center justify-center text-xs text-[#8fa3c0]">
+        <div className="flex h-64 items-center justify-center text-xs text-[#98a2b3]">
           loading page image…
         </div>
       ) : error ? (
-        <div className="flex h-64 items-center justify-center text-xs text-red-300">
+        <div className="flex h-64 items-center justify-center text-xs text-red-700">
           {error}
         </div>
       ) : (
@@ -70,7 +70,7 @@ export function EvidenceImage({ ev }: { ev: EvidenceItem }) {
           />
           {bbox ? (
             <div
-              className="absolute rounded border-2 border-red-400 bg-red-400/20 shadow-[0_0_12px_rgba(248,113,113,0.5)]"
+              className="absolute rounded border-2 border-red-600 bg-red-500/15 shadow-[0_0_0_2px_rgba(255,255,255,0.6)]"
               style={{
                 left: `${bbox[0] * (100 / PAGE_W)}%`,
                 top: `${bbox[1] * (100 / PAGE_H)}%`,
@@ -79,7 +79,7 @@ export function EvidenceImage({ ev }: { ev: EvidenceItem }) {
               }}
             />
           ) : null}
-          <div className="absolute bottom-1 right-1 rounded bg-black/60 px-2 py-0.5 text-[10px] text-white">
+          <div className="absolute bottom-1 right-1 rounded bg-[#202124]/75 px-2 py-0.5 text-[10px] font-medium text-white">
             page {ev.page_number} · doc {ev.document_id.slice(0, 8)}
             {bbox ? " · highlighted region" : ""}
           </div>
@@ -92,21 +92,21 @@ export function EvidenceImage({ ev }: { ev: EvidenceItem }) {
 export function EvidenceCard({ ev }: { ev: EvidenceItem }) {
   return (
     <div className="card p-3">
-      <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] text-[#8fa3c0]">
-        <span className="chip border-blue-500/40 bg-blue-500/10 text-blue-300">
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] text-[#667085]">
+        <span className="chip bg-[#eaf1fd] text-[#0b57d0]">
           {ev.doc_type.replace("_", " ")}
         </span>
         <span>page {ev.page_number}</span>
         <span>·</span>
         <span>conf {ev.confidence.toFixed(2)}</span>
-        <span className="ml-auto font-mono text-[10px]">
+        <span className="ml-auto font-mono text-[10px] text-[#98a2b3]">
           sha256 {ev.document_sha256.slice(0, 10)}…
         </span>
       </div>
       <EvidenceImage ev={ev} />
       {ev.reason ? (
-        <div className="mt-2 text-[11px] text-[#8fa3c0]">
-          <span className="font-semibold text-[#c9d6ec]">Why linked: </span>
+        <div className="mt-2 text-[11px] text-[#667085]">
+          <span className="font-semibold text-[#344054]">Why linked: </span>
           {ev.reason}
         </div>
       ) : null}

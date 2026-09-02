@@ -5,13 +5,39 @@ import Link from "next/link";
 import { api, type FindingDetail } from "@/lib/api";
 import { AiBoundaryNote, ErrorBanner, SeverityChip, StatusChip } from "@/components/ui";
 import { EvidenceCard } from "@/components/EvidenceViewer";
+import { IconArrowLeft, IconCheck } from "@/components/icons";
 
 const DECISIONS = [
-  { value: "under_review", label: "Start review" },
-  { value: "verified", label: "Verify (gap confirmed)" },
-  { value: "dismissed", label: "Dismiss (not a gap)" },
-  { value: "resolved", label: "Resolve (employer fixed it)" },
+  { value: "under_review", label: "Start review", desc: "Begin examining the evidence for this finding." },
+  { value: "verified", label: "Verify (gap confirmed)", desc: "You confirmed a genuine compliance gap." },
+  { value: "dismissed", label: "Dismiss (not a gap)", desc: "Not a compliance gap — record why below." },
+  { value: "resolved", label: "Resolve (employer fixed it)", desc: "The employer has corrected the issue." },
 ];
+
+function StepHeader({ n, title, sub }: { n: number; title: string; sub?: string }) {
+  return (
+    <div className="flex items-start gap-3">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#eaf1fd] text-[13px] font-bold text-[#0b57d0]">
+        {n}
+      </span>
+      <div>
+        <h2 className="text-sm font-semibold leading-6 text-[#101828]">{title}</h2>
+        {sub ? <p className="mt-0.5 text-xs leading-relaxed text-[#98a2b3]">{sub}</p> : null}
+      </div>
+    </div>
+  );
+}
+
+function Spec({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[10px] font-semibold uppercase tracking-wider text-[#98a2b3]">{label}</dt>
+      <dd className="mt-0.5 truncate text-[13px] font-semibold text-[#344054]" title={value}>
+        {value}
+      </dd>
+    </div>
+  );
+}
 
 export default function FindingDetailPage({ params }: { params: { id: string } }) {
   const { id } = params;
@@ -48,150 +74,199 @@ export default function FindingDetailPage({ params }: { params: { id: string } }
   };
 
   if (error) return <ErrorBanner message={error} />;
-  if (!finding) return <p className="text-slate-400">Loading finding…</p>;
+  if (!finding) {
+    return (
+      <div className="page-in space-y-7" role="status" aria-live="polite">
+        <p className="text-sm text-[#98a2b3]">Loading finding…</p>
+        <div className="card space-y-3 p-6">
+          <div className="skeleton h-8 w-2/3" />
+          <div className="skeleton h-3 w-1/3" />
+          <div className="skeleton h-20 w-full" />
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="skeleton h-64 rounded-[14px]" />
+          <div className="skeleton h-64 rounded-[14px]" />
+        </div>
+      </div>
+    );
+  }
 
   const req = finding.requirement;
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <Link href="/findings" className="text-xs text-slate-400 hover:text-sky-300">
-          ← All findings
+    <div className="page-in space-y-7">
+      <header className="space-y-3">
+        <Link href="/findings" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0b57d0] hover:underline">
+          <IconArrowLeft className="h-4 w-4" /> All findings
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold">{finding.title}</h1>
+          <h1 className="text-[22px] font-semibold leading-tight tracking-tight text-[#101828]">
+            {finding.title}
+          </h1>
           <SeverityChip severity={finding.severity} />
           <StatusChip status={finding.status} />
         </div>
-        <p className="font-mono text-xs text-slate-500">
-          {finding.finding_code} · detector: {finding.detector} · rule: {finding.rule_code} (
-          {finding.rule_version}) · confidence {finding.confidence.toFixed(2)} · risk contribution +
-          {finding.risk_contribution}
-        </p>
+        <dl className="card grid grid-cols-2 gap-4 p-4 sm:grid-cols-3 lg:grid-cols-6">
+          <Spec label="Finding ID" value={finding.finding_code} />
+          <Spec label="Detector" value={finding.detector} />
+          <Spec label="Rule" value={`${finding.rule_code} (${finding.rule_version})`} />
+          <Spec label="Confidence" value={finding.confidence.toFixed(2)} />
+          <Spec label="Risk contribution" value={`+${finding.risk_contribution}`} />
+          {finding.establishment ? (
+            <Spec
+              label="Establishment"
+              value={`${finding.establishment.code} — ${finding.establishment.name}`}
+            />
+          ) : null}
+        </dl>
         {finding.establishment && (
-          <p className="text-sm text-slate-400">
-            Establishment:{" "}
-            <Link
-              href={`/establishments/${finding.establishment.id}`}
-              className="text-sky-300 hover:underline"
-            >
-              {finding.establishment.code} — {finding.establishment.name}
-            </Link>
-          </p>
+          <Link
+            href={`/establishments/${finding.establishment.id}`}
+            className="inline-block text-sm font-medium text-[#0b57d0] hover:underline"
+          >
+            View establishment profile →
+          </Link>
         )}
       </header>
 
-      <section className="card space-y-3 p-4">
-        <h2 className="font-semibold">What was detected</h2>
-        <p className="text-sm text-slate-300">{finding.description}</p>
-        <div className="rounded-lg border border-amber-800/50 bg-amber-950/20 p-3 text-sm text-amber-200">
-          <strong>System interpretation:</strong> {finding.system_interpretation}
+      <section className="card space-y-3 p-6">
+        <StepHeader n={1} title="What was detected" />
+        <p className="pl-10 text-sm leading-relaxed text-[#344054]">{finding.description}</p>
+        <div className="ml-10 rounded-xl border border-[#e7e9ee] bg-[#f8f9fc] p-4 text-sm leading-relaxed text-[#475467]">
+          <strong className="font-semibold text-[#344054]">System interpretation:</strong>{" "}
+          {finding.system_interpretation}
         </div>
       </section>
 
-      <section className="card p-4">
-        <h2 className="font-semibold">Evidence ({finding.evidence.length})</h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Click an evidence card to see the highlighted region on the original document page. The
-          stored SHA-256 proves the original file is immutable.
-        </p>
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <section className="card p-6">
+        <StepHeader
+          n={2}
+          title={`Evidence (${finding.evidence.length})`}
+          sub="Each card shows the highlighted region on the original document page. The stored SHA-256 proves the original file is immutable."
+        />
+        <div className="mt-4 grid gap-4 pl-10 lg:grid-cols-2">
           {finding.evidence.map((ev) => (
             <EvidenceCard key={ev.evidence_id} ev={ev} />
           ))}
           {finding.evidence.length === 0 && (
-            <p className="text-sm text-slate-500">No direct evidence links for this finding.</p>
+            <p className="text-sm text-[#98a2b3]">No direct evidence links for this finding.</p>
           )}
         </div>
       </section>
 
-      <section className="card p-4">
-        <h2 className="font-semibold">Verified requirement (approved KB)</h2>
-        {req?.requirement_code ? (
-          <div className="mt-2 space-y-2 text-sm">
-            <p>
-              <span className="font-mono text-sky-300">{req.requirement_code}</span> —{" "}
-              <span className="font-medium text-slate-200">{req.title}</span>
-            </p>
-            <p className="text-slate-400">{req.description}</p>
-            {req.evidence_expectation && (
-              <p className="text-slate-400">
-                <strong>Evidence expectation:</strong> {req.evidence_expectation}
+      <section className="card p-6">
+        <StepHeader n={3} title="Verified requirement (approved KB)" />
+        <div className="mt-3 pl-10">
+          {req?.requirement_code ? (
+            <div className="space-y-2 text-sm">
+              <p>
+                <span className="font-mono font-semibold text-[#0b57d0]">{req.requirement_code}</span>{" "}
+                — <span className="font-medium text-[#101828]">{req.title}</span>
               </p>
-            )}
-            <p className="text-slate-400">
-              <strong>Citation:</strong> {req.citation}
-            </p>
-            {req.disclaimer && (
-              <p className="rounded border border-slate-700 bg-slate-900/60 p-2 text-xs text-slate-500">
-                {req.disclaimer}
+              <p className="text-[#667085]">{req.description}</p>
+              {req.evidence_expectation && (
+                <p className="text-[#667085]">
+                  <strong>Evidence expectation:</strong> {req.evidence_expectation}
+                </p>
+              )}
+              <p className="text-[#667085]">
+                <strong>Citation:</strong> {req.citation}
               </p>
-            )}
-          </div>
-        ) : (
-          <p className="mt-2 rounded-lg border border-red-900/50 bg-red-950/20 p-3 text-sm text-red-300">
-            No verified source found. — The system never substitutes an unverified legal claim.
-          </p>
-        )}
+              {req.disclaimer && (
+                <p className="rounded-lg border border-[#eef0f3] bg-[#f8f9fc] p-2.5 text-xs text-[#98a2b3]">
+                  {req.disclaimer}
+                </p>
+              )}
+            </div>
+          ) : (
+            <p className="rounded-xl border border-[#f9e0dd] bg-[#fffbfa] p-4 text-sm text-[#b3261e]">
+              No verified source found. — The system never substitutes an unverified legal claim.
+            </p>
+          )}
+        </div>
       </section>
 
       {finding.recommended_verification && (
-        <section className="card p-4">
-          <h2 className="font-semibold">Suggested verification</h2>
-          <p className="mt-2 text-sm text-slate-300">{finding.recommended_verification}</p>
+        <section className="card p-6">
+          <StepHeader n={4} title="Suggested verification" />
+          <p className="mt-3 pl-10 text-sm leading-relaxed text-[#344054]">
+            {finding.recommended_verification}
+          </p>
         </section>
       )}
 
-      <section className="card p-4">
-        <h2 className="font-semibold">Inspector decision</h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Your decision is appended to the tamper-evident audit chain. The AI cannot finalize any
-          legal outcome.
-        </p>
-        <div className="mt-3 space-y-3">
-          <select
-            value={decision}
-            onChange={(e) => setDecision(e.target.value)}
-            className="w-72 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm"
-          >
-            {DECISIONS.map((d) => (
-              <option key={d.value} value={d.value}>
-                {d.label}
-              </option>
-            ))}
-          </select>
+      <section className="card p-6">
+        <StepHeader
+          n={5}
+          title="Inspector decision"
+          sub="Your decision is appended to the tamper-evident audit chain. The AI cannot finalize any legal outcome."
+        />
+        <div className="mt-4 grid gap-2.5 pl-10 sm:grid-cols-2">
+          {DECISIONS.map((d) => (
+            <label
+              key={d.value}
+              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+                decision === d.value
+                  ? "border-[#0b57d0] bg-[#eaf1fd]"
+                  : "border-[#e7e9ee] hover:border-[#aab4c5]"
+              }`}
+            >
+              <input
+                type="radio"
+                name="decision"
+                value={d.value}
+                checked={decision === d.value}
+                onChange={() => setDecision(d.value)}
+                className="mt-0.5 h-4 w-4 accent-[#0b57d0]"
+              />
+              <span>
+                <span className="block text-sm font-semibold text-[#101828]">{d.label}</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-[#667085]">{d.desc}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <div className="mt-4 space-y-3 pl-10">
+          <label className="sr-only" htmlFor="note">Verification note</label>
           <textarea
+            id="note"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Verification note — what did you check, what did the employer say…"
             rows={3}
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm"
+            className="field w-full px-3 py-2 text-sm"
           />
-          <button
-            onClick={submit}
-            disabled={saving}
-            className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium hover:bg-sky-500 disabled:opacity-50"
-          >
+          <button onClick={submit} disabled={saving} className="btn-primary">
             {saving ? "Recording…" : "Record decision"}
           </button>
-          {feedback && <p className="text-xs text-emerald-400">{feedback}</p>}
+          {feedback && (
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-[#1a7f37]">
+              <IconCheck className="h-4 w-4" /> {feedback}
+            </p>
+          )}
         </div>
 
         {finding.human_review.length > 0 && (
-          <div className="mt-6">
-            <h3 className="text-sm font-semibold text-slate-200">Review history</h3>
-            <ul className="mt-2 space-y-2">
+          <div className="mt-7 pl-10">
+            <h3 className="mb-3 text-sm font-semibold text-[#101828]">Review history</h3>
+            <ol>
               {finding.human_review.map((r, i) => (
-                <li key={i} className="rounded-lg border border-slate-800 bg-slate-900/50 p-3 text-sm">
-                  <span className="font-medium text-sky-300">{r.reviewer}</span>{" "}
-                  <span className="text-slate-400">
-                    marked <strong>{r.decision.replace(/_/g, " ")}</strong> at{" "}
-                    {new Date(r.at).toLocaleString()}
-                  </span>
-                  {r.note && <p className="mt-1 text-slate-300">“{r.note}”</p>}
+                <li key={i} className="relative border-l-2 border-[#eef0f3] pb-4 pl-5 last:pb-0">
+                  <span
+                    className="absolute -left-[7px] top-1 h-3 w-3 rounded-full border-2 border-white bg-[#0b57d0]"
+                    aria-hidden="true"
+                  />
+                  <div className="rounded-xl border border-[#eef0f3] bg-[#f8f9fc] p-3.5 text-sm">
+                    <span className="font-semibold text-[#0b57d0]">{r.reviewer}</span>{" "}
+                    <span className="text-[#667085]">
+                      marked <strong className="font-semibold text-[#344054]">{r.decision.replace(/_/g, " ")}</strong>{" "}
+                      at {new Date(r.at).toLocaleString()}
+                    </span>
+                    {r.note && <p className="mt-1.5 text-[#344054]">“{r.note}”</p>}
+                  </div>
                 </li>
               ))}
-            </ul>
+            </ol>
           </div>
         )}
       </section>
