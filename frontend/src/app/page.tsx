@@ -71,7 +71,7 @@ export default function OverviewPage() {
 
   if (!metrics) {
     return (
-      <div className="page-in space-y-6" role="status" aria-live="polite">
+      <div className="page-in space-y-7" role="status" aria-live="polite">
         <p className="text-sm text-[#98a2b3]">Loading system metrics…</p>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
           {Array.from({ length: 5 }).map((_, i) => (
@@ -99,12 +99,12 @@ export default function OverviewPage() {
   );
 
   return (
-    <div className="page-in space-y-6">
+    <div className="page-in space-y-7">
       <header className="space-y-1.5">
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0b57d0]">
           Shram-Drishti AI
         </p>
-        <h1 className="text-[28px] font-bold tracking-tight text-[#101828] sm:text-3xl">
+        <h1 className="text-[22px] font-semibold tracking-tight text-[#101828]">
           Inspection Command Overview
         </h1>
         <p className="max-w-3xl text-sm leading-relaxed text-[#667085]">
@@ -132,7 +132,7 @@ export default function OverviewPage() {
         <div className="card p-5 lg:col-span-3">
           <div className="flex items-center gap-2">
             <IconChart className="h-4 w-4 text-[#98a2b3]" />
-            <h2 className="text-[15px] font-semibold text-[#101828]">Findings by Type</h2>
+            <h2 className="text-sm font-semibold text-[#101828]">Findings by Type</h2>
           </div>
           <p className="mb-4 mt-1 text-xs text-[#98a2b3]">
             All eight anomaly detectors — deterministic rules + unsupervised pattern model.
@@ -166,7 +166,7 @@ export default function OverviewPage() {
         <div className="card p-5 lg:col-span-2">
           <div className="flex items-center gap-2">
             <IconGauge className="h-4 w-4 text-[#98a2b3]" />
-            <h2 className="text-[15px] font-semibold text-[#101828]">Findings by Severity</h2>
+            <h2 className="text-sm font-semibold text-[#101828]">Findings by Severity</h2>
           </div>
           <p className="mb-4 mt-1 text-xs text-[#98a2b3]">
             Severity drives the explainable risk score (risk-v1, versioned).
@@ -203,7 +203,7 @@ export default function OverviewPage() {
       <section className="card overflow-hidden">
         <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-5">
           <div>
-            <h2 className="text-[15px] font-semibold text-[#101828]">Top Inspection Priorities</h2>
+            <h2 className="text-sm font-semibold text-[#101828]">Top Inspection Priorities</h2>
             <p className="mt-0.5 text-xs text-[#98a2b3]">
               Highest-risk establishments first — open one to walk its evidence chain.
             </p>
@@ -216,7 +216,7 @@ export default function OverviewPage() {
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-y border-[#eef0f3] text-left text-[11px] font-semibold uppercase tracking-wide text-[#98a2b3]">
+                <tr className="border-y border-[#eef0f3] text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[#98a2b3]">
                   <th className="px-5 py-2.5">Rank</th>
                   <th className="px-3 py-2.5">Establishment</th>
                   <th className="px-3 py-2.5">Priority</th>
@@ -242,10 +242,10 @@ export default function OverviewPage() {
                       </span>
                     </td>
                     <td className="px-3 py-3">
-                      <Link href={`/establishments/${item.id}`} className="font-mono text-[13px] font-semibold text-[#0b57d0] hover:underline">
-                        {item.code}
+                      <Link href={`/establishments/${item.id}`} className="font-semibold text-[#101828] hover:text-[#0b57d0]">
+                        {item.name}
                       </Link>
-                      <span className="ml-2 text-[#344054]">{item.name}</span>
+                      <span className="ml-2 font-mono text-[11.5px] text-[#98a2b3]">{item.code}</span>
                     </td>
                     <td className="px-3 py-3">
                       <PriorityChip priority={item.priority} />

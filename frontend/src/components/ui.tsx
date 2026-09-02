@@ -67,11 +67,14 @@ export function ScoreBar({ score }: { score: number }) {
   const color = scoreColor(score);
   const pct = Math.max(0, Math.min(100, score));
   return (
-    <div className="flex items-center gap-2">
-      <span className="w-8 text-right text-[13px] font-semibold tabular-nums" style={{ color }}>
+    <div className="flex items-center gap-2.5">
+      <span
+        className="w-9 text-right text-[15px] font-bold tabular-nums"
+        style={{ color }}
+      >
         {Math.round(score)}
       </span>
-      <div className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ background: TRACK }}>
+      <div className="h-2 flex-1 overflow-hidden rounded-full" style={{ background: TRACK }}>
         <div
           className="h-full rounded-full transition-[width] duration-500"
           style={{ width: `${pct}%`, background: color }}
@@ -132,26 +135,25 @@ export function StatCard({
     blue: "text-[#0b57d0]",
   };
   const iconTone: Record<string, string> = {
-    default: "bg-[#eef0f3] text-[#475467]",
+    default: "bg-[#eef0f3] text-[#667085]",
     red: "bg-[#f9e0dd] text-[#b3261e]",
     amber: "bg-[#fdeede] text-[#b25e09]",
     green: "bg-[#e2f4e9] text-[#1a7f37]",
     blue: "bg-[#eaf1fd] text-[#0b57d0]",
   };
   return (
-    <div className="card flex items-center gap-3.5 p-4">
-      {icon ? (
-        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconTone[tone]}`}>
-          {icon}
-        </div>
-      ) : null}
-      <div className="min-w-0">
-        <div className="truncate text-[11px] font-semibold uppercase tracking-wide text-[#98a2b3]">
+    <div className="card p-4">
+      <div className="flex items-center gap-2">
+        {icon ? <span className={`flex h-5 w-5 items-center justify-center rounded-md ${iconTone[tone]}`}>{icon}</span> : null}
+        <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#98a2b3]">
           {label}
-        </div>
-        <div className={`mt-0.5 text-2xl font-bold tabular-nums ${tones[tone]}`}>{value}</div>
-        {hint ? <div className="mt-0.5 truncate text-xs text-[#667085]">{hint}</div> : null}
+        </span>
       </div>
+      {/* the number is the hero of the tile */}
+      <div className={`mt-2 text-[28px] font-bold leading-none tracking-tight tabular-nums ${tones[tone]}`}>
+        {value}
+      </div>
+      {hint ? <div className="mt-2 text-[11.5px] text-[#667085]">{hint}</div> : null}
     </div>
   );
 }

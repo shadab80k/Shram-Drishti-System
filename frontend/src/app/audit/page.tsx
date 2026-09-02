@@ -39,11 +39,11 @@ export default function AuditPage() {
   }, []);
 
   return (
-    <div className="page-in space-y-6">
+    <div className="page-in space-y-7">
       <header>
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0b57d0]">Governance</p>
-        <h1 className="mt-1 text-[28px] font-bold tracking-tight text-[#101828] sm:text-3xl">Audit Trail</h1>
-        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-[#667085]">
+        <h1 className="mt-1 text-[22px] font-semibold tracking-tight text-[#101828]">Audit Trail</h1>
+        <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-[#667085]">
           Every sensitive action is appended to a hash-chained, tamper-evident log: each entry’s
           hash covers the previous entry’s hash, so any silent edit breaks the chain and is
           detectable here.
@@ -118,7 +118,7 @@ export default function AuditPage() {
                     {e.resource_id ? `/${e.resource_id.slice(0, 8)}` : ""}
                   </td>
                   <td className="p-3 text-xs text-[#667085]">{e.status}</td>
-                  <td className="p-3 font-mono text-xs text-[#98a2b3]">
+                  <td className="p-3 font-mono text-[11px] text-[#98a2b3]">
                     {e.prev_hash} → <span className="text-[#344054]">{e.hash}</span>
                   </td>
                 </tr>

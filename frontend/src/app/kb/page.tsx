@@ -52,11 +52,11 @@ export default function KnowledgeBasePage() {
   }, []);
 
   return (
-    <div className="page-in space-y-6">
+    <div className="page-in space-y-7">
       <header>
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0b57d0]">Approved law content</p>
-        <h1 className="mt-1 text-[28px] font-bold tracking-tight text-[#101828] sm:text-3xl">Verified Knowledge Base</h1>
-        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-[#667085]">
+        <h1 className="mt-1 text-[22px] font-semibold tracking-tight text-[#101828]">Verified Knowledge Base</h1>
+        <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-[#667085]">
           Only approved content can be cited in findings. The system never invents a labour-code
           clause; when no verified source exists it reports “No verified source found.”
         </p>

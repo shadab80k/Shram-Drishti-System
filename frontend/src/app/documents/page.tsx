@@ -54,13 +54,13 @@ export default function DocumentsPage() {
   );
 
   return (
-    <div className="page-in space-y-6">
+    <div className="page-in space-y-7">
       <header>
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0b57d0]">Evidence store</p>
-        <h1 className="mt-1 text-[28px] font-bold tracking-tight text-[#101828] sm:text-3xl">
+        <h1 className="mt-1 text-[22px] font-semibold tracking-tight text-[#101828]">
           Documents
         </h1>
-        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-[#667085]">
+        <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-[#667085]">
           Original files are stored immutably with SHA-256 hashes; every extracted field keeps
           page-level evidence for inspector verification.
         </p>
@@ -117,7 +117,7 @@ export default function DocumentsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#eef0f3] text-left text-[11px] font-semibold uppercase tracking-wide text-[#98a2b3]">
+                <tr className="border-b border-[#eef0f3] text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[#98a2b3]">
                   <th className="px-5 py-2.5">Title</th>
                   <th className="px-3 py-2.5">Type</th>
                   <th className="px-3 py-2.5">Establishment</th>
@@ -129,15 +129,15 @@ export default function DocumentsPage() {
               <tbody>
                 {items.map((d) => (
                   <tr key={d.id} className="border-b border-[#f2f4f7] transition-colors last:border-0 hover:bg-[#f8f9fc]">
-                    <td className="px-5 py-3.5">
-                      <Link href={`/documents/${d.id}`} className="font-medium text-[#101828] hover:text-[#0b57d0]">
+                    <td className="px-5 py-3">
+                      <Link href={`/documents/${d.id}`} className="font-semibold text-[#101828] hover:text-[#0b57d0]">
                         {d.title}
                       </Link>
                     </td>
-                    <td className="px-3 py-3.5 text-[#667085]">
+                    <td className="px-3 py-3 text-[#667085]">
                       {DOC_TYPE_LABELS[d.doc_type] ?? d.doc_type.replace(/_/g, " ")}
                     </td>
-                    <td className="px-3 py-3.5">
+                    <td className="px-3 py-3">
                       <Link
                         href={`/establishments/${d.establishment_id}`}
                         className="font-mono text-xs font-semibold text-[#0b57d0] hover:underline"
@@ -145,11 +145,11 @@ export default function DocumentsPage() {
                         {estCode(d.establishment_id)}
                       </Link>
                     </td>
-                    <td className="px-3 py-3.5 text-[#667085]">{d.period || "—"}</td>
-                    <td className="px-3 py-3.5">
+                    <td className="px-3 py-3 text-[#667085]">{d.period || "—"}</td>
+                    <td className="px-3 py-3">
                       <StatusChip status={d.status} />
                     </td>
-                    <td className="px-3 py-3.5 font-mono text-xs text-[#98a2b3]">{d.sha256.slice(0, 12)}…</td>
+                    <td className="px-3 py-3 font-mono text-[11px] text-[#98a2b3]">{d.sha256.slice(0, 12)}…</td>
                   </tr>
                 ))}
                 {items.length === 0 && !error && loaded && (

@@ -31,14 +31,14 @@ export default function EstablishmentsPage() {
       );
 
   return (
-    <div className="page-in space-y-6">
+    <div className="page-in space-y-7">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0b57d0]">Workload</p>
-          <h1 className="text-[28px] font-bold tracking-tight text-[#101828] sm:text-3xl">
+          <h1 className="text-[22px] font-semibold tracking-tight text-[#101828]">
             Establishments
           </h1>
-          <p className="mt-1 text-sm text-[#667085]">
+          <p className="mt-1 text-[13px] text-[#667085]">
             {loading
               ? "Loading ranked establishments…"
               : `Ranked by explainable inspection priority (${all.length} establishments analysed).`}
@@ -63,9 +63,9 @@ export default function EstablishmentsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#eef0f3] text-left text-[11px] font-semibold uppercase tracking-wide text-[#98a2b3]">
-                  <th className="px-5 py-2.5">Code</th>
-                  <th className="px-3 py-2.5">Name</th>
+                <tr className="border-b border-[#eef0f3] text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[#98a2b3]">
+                  <th className="px-5 py-2.5">Establishment</th>
+                  <th className="px-3 py-2.5">Code</th>
                   <th className="px-3 py-2.5">Priority</th>
                   <th className="w-52 px-3 py-2.5">Risk Score</th>
                   <th className="px-3 py-2.5">Open Findings</th>
@@ -74,24 +74,28 @@ export default function EstablishmentsPage() {
               <tbody>
                 {filtered.map((item) => (
                   <tr key={item.id} className="border-b border-[#f2f4f7] transition-colors last:border-0 hover:bg-[#f8f9fc]">
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#eef0f3] text-[#475467]">
+                    <td className="px-5 py-3">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#eef0f3] text-[#667085]">
                           <IconFactory className="h-4 w-4" />
                         </span>
-                        <Link href={`/establishments/${item.id}`} className="font-mono text-[13px] font-semibold text-[#0b57d0] hover:underline">
-                          {item.code}
+                        <Link href={`/establishments/${item.id}`} className="font-semibold text-[#101828] hover:text-[#0b57d0]">
+                          {item.name}
                         </Link>
                       </div>
                     </td>
-                    <td className="px-3 py-3.5 font-medium text-[#101828]">{item.name}</td>
-                    <td className="px-3 py-3.5">
+                    <td className="px-3 py-3">
+                      <Link href={`/establishments/${item.id}`} className="font-mono text-[11.5px] font-medium text-[#0b57d0] hover:underline">
+                        {item.code}
+                      </Link>
+                    </td>
+                    <td className="px-3 py-3">
                       <PriorityChip priority={item.priority} />
                     </td>
-                    <td className="px-3 py-3.5">
+                    <td className="px-3 py-3">
                       <ScoreBar score={item.score} />
                     </td>
-                    <td className="px-3 py-3.5 tabular-nums text-[#344054]">{item.finding_count}</td>
+                    <td className="px-3 py-3 tabular-nums text-[#344054]">{item.finding_count}</td>
                   </tr>
                 ))}
                 {filtered.length === 0 && (

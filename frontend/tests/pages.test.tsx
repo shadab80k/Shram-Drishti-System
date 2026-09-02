@@ -165,9 +165,10 @@ describe("Findings page (smoke + error states)", () => {
 
     render(<FindingsPage />);
 
-    // finding codes render truncated with an ellipsis: FD-CROSS-014…
+    // the finding title is the primary column link; code column was removed
+    // in the v3 hierarchy pass (title-first scanning)
     await waitFor(() => {
-      expect(screen.getByText(/^FD-CROSS-014…$/)).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Wage register vs attendance register headcount mismatch" })).toBeInTheDocument();
     });
     // severity/status render via chips (uppercased / humanized);
     // "new" also appears in the status filter dropdown, so target the chip

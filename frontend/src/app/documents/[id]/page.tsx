@@ -67,7 +67,7 @@ export default function DocumentPage({ params }: { params: { id: string } }) {
   if (error) return <ErrorBanner message={error} />;
   if (!doc) {
     return (
-      <div className="page-in space-y-6" role="status" aria-live="polite">
+      <div className="page-in space-y-7" role="status" aria-live="polite">
         <p className="text-sm text-[#98a2b3]">Loading document…</p>
         <div className="card space-y-3 p-6">
           <div className="skeleton h-8 w-1/2" />
@@ -80,29 +80,29 @@ export default function DocumentPage({ params }: { params: { id: string } }) {
   }
 
   return (
-    <div className="page-in space-y-6">
+    <div className="page-in space-y-7">
       <header>
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0b57d0]">
           {doc.doc_type.replace(/_/g, " ")}
         </p>
-        <h1 className="mt-1 text-[28px] font-bold tracking-tight text-[#101828] sm:text-3xl">
+        <h1 className="mt-1 text-[22px] font-semibold tracking-tight text-[#101828]">
           {doc.title}
         </h1>
-        <p className="mt-1 text-sm text-[#667085]">
+        <p className="mt-1 text-[13px] text-[#667085]">
           Period {doc.period} · status {doc.status}
         </p>
-        <p className="mt-1 font-mono text-xs text-[#98a2b3]">
+        <p className="mt-1 font-mono text-[11px] text-[#98a2b3]">
           sha256: {doc.sha256.slice(0, 32)}… · storage: {doc.storage_key}
         </p>
         <p className="mt-1 text-xs text-[#98a2b3]">{doc.immutability_note}</p>
       </header>
 
       <section className="card p-6">
-        <h2 className="text-[15px] font-semibold text-[#101828]">Processing runs (versioned)</h2>
+        <h2 className="text-sm font-semibold text-[#101828]">Processing runs (versioned)</h2>
         <div className="mt-3 overflow-x-auto rounded-xl border border-[#eef0f3]">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[#eef0f3] bg-[#f8f9fc] text-left text-[11px] font-semibold uppercase tracking-wide text-[#98a2b3]">
+              <tr className="border-b border-[#eef0f3] bg-[#f8f9fc] text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[#98a2b3]">
                 <th className="p-2.5">Version</th>
                 <th className="p-2.5">OCR</th>
                 <th className="p-2.5">Classified as</th>
@@ -130,7 +130,7 @@ export default function DocumentPage({ params }: { params: { id: string } }) {
       </section>
 
       <section className="card p-6">
-        <h2 className="text-[15px] font-semibold text-[#101828]">Extracted tables</h2>
+        <h2 className="text-sm font-semibold text-[#101828]">Extracted tables</h2>
         <ul className="mt-3 flex flex-wrap gap-2 text-sm">
           {doc.tables.map((t, i) => (
             <li key={i} className="rounded-lg border border-[#eef0f3] bg-[#f8f9fc] px-3 py-1.5">
@@ -145,7 +145,7 @@ export default function DocumentPage({ params }: { params: { id: string } }) {
 
       <section className="card p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-[15px] font-semibold text-[#101828]">Pages</h2>
+          <h2 className="text-sm font-semibold text-[#101828]">Pages</h2>
           <div className="flex flex-wrap items-center gap-2">
             {doc.pages.map((p, i) => (
               <button

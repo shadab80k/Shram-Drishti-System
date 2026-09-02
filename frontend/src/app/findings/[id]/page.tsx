@@ -21,7 +21,7 @@ function StepHeader({ n, title, sub }: { n: number; title: string; sub?: string 
         {n}
       </span>
       <div>
-        <h2 className="text-[15px] font-semibold leading-7 text-[#101828]">{title}</h2>
+        <h2 className="text-sm font-semibold leading-6 text-[#101828]">{title}</h2>
         {sub ? <p className="mt-0.5 text-xs leading-relaxed text-[#98a2b3]">{sub}</p> : null}
       </div>
     </div>
@@ -76,7 +76,7 @@ export default function FindingDetailPage({ params }: { params: { id: string } }
   if (error) return <ErrorBanner message={error} />;
   if (!finding) {
     return (
-      <div className="page-in space-y-6" role="status" aria-live="polite">
+      <div className="page-in space-y-7" role="status" aria-live="polite">
         <p className="text-sm text-[#98a2b3]">Loading finding…</p>
         <div className="card space-y-3 p-6">
           <div className="skeleton h-8 w-2/3" />
@@ -94,13 +94,13 @@ export default function FindingDetailPage({ params }: { params: { id: string } }
   const req = finding.requirement;
 
   return (
-    <div className="page-in space-y-6">
+    <div className="page-in space-y-7">
       <header className="space-y-3">
         <Link href="/findings" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0b57d0] hover:underline">
           <IconArrowLeft className="h-4 w-4" /> All findings
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-[#101828]">
+          <h1 className="text-[22px] font-semibold leading-tight tracking-tight text-[#101828]">
             {finding.title}
           </h1>
           <SeverityChip severity={finding.severity} />

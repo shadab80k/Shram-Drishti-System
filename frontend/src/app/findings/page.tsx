@@ -37,13 +37,13 @@ export default function FindingsPage() {
   }, [typeFilter, statusFilter]);
 
   return (
-    <div className="page-in space-y-6">
+    <div className="page-in space-y-7">
       <header>
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0b57d0]">Verification queue</p>
-        <h1 className="mt-1 text-[28px] font-bold tracking-tight text-[#101828] sm:text-3xl">
+        <h1 className="mt-1 text-[22px] font-semibold tracking-tight text-[#101828]">
           Findings
         </h1>
-        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-[#667085]">
+        <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-[#667085]">
           Potential compliance gaps and anomalies — every item requires inspector verification
           before any action. Nothing here is a legal conclusion.
         </p>
@@ -90,11 +90,11 @@ export default function FindingsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#eef0f3] text-left text-[11px] font-semibold uppercase tracking-wide text-[#98a2b3]">
+                <tr className="border-b border-[#eef0f3] text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[#98a2b3]">
                   <th className="px-5 py-2.5">Code</th>
+                  <th className="px-5 py-2.5">Title</th>
                   <th className="px-3 py-2.5">Establishment</th>
                   <th className="px-3 py-2.5">Type</th>
-                  <th className="px-3 py-2.5">Title</th>
                   <th className="px-3 py-2.5">Severity</th>
                   <th className="px-3 py-2.5">Status</th>
                   <th className="px-3 py-2.5">Conf.</th>
@@ -104,27 +104,24 @@ export default function FindingsPage() {
               <tbody>
                 {items.map((f) => (
                   <tr key={f.id} className="border-b border-[#f2f4f7] transition-colors last:border-0 hover:bg-[#f8f9fc]">
-                    <td className="px-5 py-3.5 font-mono text-xs text-[#98a2b3]">
-                      {f.finding_code.slice(0, 24)}…
+                    <td className="px-5 py-3">
+                      <Link href={`/findings/${f.id}`} className="font-semibold text-[#101828] hover:text-[#0b57d0]">
+                        {f.title}
+                      </Link>
                     </td>
-                    <td className="px-3 py-3.5">
+                    <td className="px-3 py-3">
                       <Link
                         href={`/establishments/${f.establishment_id}`}
-                        className="font-mono text-xs font-semibold text-[#0b57d0] hover:underline"
+                        className="font-mono text-[11.5px] font-medium text-[#0b57d0] hover:underline"
                       >
                         {f.establishment_code}
                       </Link>
                     </td>
-                    <td className="px-3 py-3.5 text-[#667085]">{f.finding_type.replace(/_/g, " ")}</td>
-                    <td className="px-3 py-3.5">
-                      <Link href={`/findings/${f.id}`} className="font-medium text-[#101828] hover:text-[#0b57d0]">
-                        {f.title}
-                      </Link>
-                    </td>
-                    <td className="px-3 py-3.5"><SeverityChip severity={f.severity} /></td>
-                    <td className="px-3 py-3.5"><StatusChip status={f.status} /></td>
-                    <td className="px-3 py-3.5 tabular-nums text-[#344054]">{f.confidence.toFixed(2)}</td>
-                    <td className="px-3 py-3.5">{f.kb_verified ? "✅" : "—"}</td>
+                    <td className="px-3 py-3 text-[12.5px] text-[#667085]">{f.finding_type.replace(/_/g, " ")}</td>
+                    <td className="px-3 py-3"><SeverityChip severity={f.severity} /></td>
+                    <td className="px-3 py-3"><StatusChip status={f.status} /></td>
+                    <td className="px-3 py-3 tabular-nums text-[#344054]">{f.confidence.toFixed(2)}</td>
+                    <td className="px-3 py-3">{f.kb_verified ? "✅" : "—"}</td>
                   </tr>
                 ))}
                 {items.length === 0 && !error && (

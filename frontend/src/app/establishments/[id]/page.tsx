@@ -64,7 +64,7 @@ export default function EstablishmentDetail({ params }: { params: { id: string }
   if (error) return <ErrorBanner message={error} />;
   if (!est) {
     return (
-      <div className="page-in space-y-6" role="status" aria-live="polite">
+      <div className="page-in space-y-7" role="status" aria-live="polite">
         <p className="text-sm text-[#98a2b3]">Loading establishment…</p>
         <div className="card flex items-center justify-between gap-6 p-6">
           <div className="w-full max-w-xl space-y-3">
@@ -83,27 +83,25 @@ export default function EstablishmentDetail({ params }: { params: { id: string }
   const openFindings = est.findings.filter((f) => f.status === "new" || f.status === "under_review").length;
 
   return (
-    <div className="page-in space-y-6">
+    <div className="page-in space-y-7">
       <Link href="/establishments" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0b57d0] hover:underline">
         <IconArrowLeft className="h-4 w-4" /> All establishments
       </Link>
 
       <header className="card flex flex-wrap items-start justify-between gap-6 p-6">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0b57d0]">
-            {est.code}
-          </p>
-          <h1 className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-[#101828]">
+          <h1 className="text-[22px] font-semibold leading-tight tracking-tight text-[#101828]">
             {est.name}
           </h1>
-          <p className="mt-2 text-sm text-[#667085]">
-            {est.sector} · {est.district}, {est.state} · Reg: {est.registration_number} ·{" "}
-            {est.employee_count_declared} declared employees
+          <p className="mt-1.5 text-[13px] text-[#667085]">
+            <span className="font-mono text-[12px] font-medium text-[#0b57d0]">{est.code}</span>
+            {" · "}
+            {est.sector} · {est.district}, {est.state} · Reg: {est.registration_number}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <span className="chip bg-[#eef0f3] text-[#475467]">{est.findings.length} findings</span>
+            <span className="chip bg-[#eef0f3] text-[#475467]">{est.employee_count_declared} declared employees</span>
             <span className="chip bg-[#eef0f3] text-[#475467]">{est.documents.length} documents</span>
-            <span className="chip bg-[#fef4d9] text-[#9a6b00]">{openFindings} open</span>
+            <span className="chip bg-[#fef4d9] text-[#9a6b00]">{est.findings.length} findings · {openFindings} open</span>
           </div>
         </div>
         {risk && (
@@ -121,7 +119,7 @@ export default function EstablishmentDetail({ params }: { params: { id: string }
 
       {risk && (
         <section className="card p-6">
-          <h2 className="text-[15px] font-semibold text-[#101828]">
+          <h2 className="text-sm font-semibold text-[#101828]">
             Why flagged — risk factor decomposition
           </h2>
           <p className="mt-1 text-xs text-[#98a2b3]">{risk.explanation.split("\n")[0]}</p>
@@ -178,7 +176,7 @@ export default function EstablishmentDetail({ params }: { params: { id: string }
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#eef0f3] text-left text-[11px] font-semibold uppercase tracking-wide text-[#98a2b3]">
+                <tr className="border-b border-[#eef0f3] text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[#98a2b3]">
                   <th className="px-5 py-2.5">Code</th>
                   <th className="px-3 py-2.5">Type</th>
                   <th className="px-3 py-2.5">Title</th>
@@ -191,17 +189,17 @@ export default function EstablishmentDetail({ params }: { params: { id: string }
               <tbody>
                 {est.findings.map((f) => (
                   <tr key={f.id} className="border-b border-[#f2f4f7] transition-colors last:border-0 hover:bg-[#f8f9fc]">
-                    <td className="px-5 py-3.5">
+                    <td className="px-5 py-3">
                       <Link href={`/findings/${f.id}`} className="font-mono text-xs font-semibold text-[#0b57d0] hover:underline">
                         {f.finding_code}
                       </Link>
                     </td>
-                    <td className="px-3 py-3.5 text-[#667085]">{f.finding_type.replace(/_/g, " ")}</td>
-                    <td className="px-3 py-3.5 font-medium text-[#101828]">{f.title}</td>
-                    <td className="px-3 py-3.5"><SeverityChip severity={f.severity} /></td>
-                    <td className="px-3 py-3.5"><StatusChip status={f.status} /></td>
-                    <td className="px-3 py-3.5 tabular-nums text-[#344054]">{f.confidence.toFixed(2)}</td>
-                    <td className="px-3 py-3.5">{f.kb_verified ? "✅" : "—"}</td>
+                    <td className="px-3 py-3 text-[12.5px] text-[#667085]">{f.finding_type.replace(/_/g, " ")}</td>
+                    <td className="px-3 py-3 font-medium text-[#101828]">{f.title}</td>
+                    <td className="px-3 py-3"><SeverityChip severity={f.severity} /></td>
+                    <td className="px-3 py-3"><StatusChip status={f.status} /></td>
+                    <td className="px-3 py-3 tabular-nums text-[#344054]">{f.confidence.toFixed(2)}</td>
+                    <td className="px-3 py-3">{f.kb_verified ? "✅" : "—"}</td>
                   </tr>
                 ))}
                 {est.findings.length === 0 && (
@@ -222,7 +220,7 @@ export default function EstablishmentDetail({ params }: { params: { id: string }
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#eef0f3] text-left text-[11px] font-semibold uppercase tracking-wide text-[#98a2b3]">
+                <tr className="border-b border-[#eef0f3] text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[#98a2b3]">
                   <th className="px-5 py-2.5">Title</th>
                   <th className="px-3 py-2.5">Type</th>
                   <th className="px-3 py-2.5">Period</th>
@@ -233,15 +231,15 @@ export default function EstablishmentDetail({ params }: { params: { id: string }
               <tbody>
                 {est.documents.map((d) => (
                   <tr key={d.id} className="border-b border-[#f2f4f7] transition-colors last:border-0 hover:bg-[#f8f9fc]">
-                    <td className="px-5 py-3.5">
+                    <td className="px-5 py-3">
                       <Link href={`/documents/${d.id}`} className="font-medium text-[#0b57d0] hover:underline">
                         {d.title}
                       </Link>
                     </td>
-                    <td className="px-3 py-3.5 text-[#667085]">{d.doc_type.replace(/_/g, " ")}</td>
-                    <td className="px-3 py-3.5 font-mono text-xs text-[#667085]">{d.period}</td>
-                    <td className="px-3 py-3.5"><StatusChip status={d.status} /></td>
-                    <td className="px-3 py-3.5 font-mono text-xs text-[#98a2b3]">{d.sha256}</td>
+                    <td className="px-3 py-3 text-[#667085]">{d.doc_type.replace(/_/g, " ")}</td>
+                    <td className="px-3 py-3 font-mono text-[11px] text-[#98a2b3]">{d.period}</td>
+                    <td className="px-3 py-3"><StatusChip status={d.status} /></td>
+                    <td className="px-3 py-3 font-mono text-[11px] text-[#98a2b3]">{d.sha256}</td>
                   </tr>
                 ))}
                 {est.documents.length === 0 && (
@@ -259,7 +257,7 @@ export default function EstablishmentDetail({ params }: { params: { id: string }
 
       {tab === "crossdoc" && crossdoc && (
         <div className="card p-6">
-          <h2 className="text-[15px] font-semibold text-[#101828]">Normalized cross-document facts</h2>
+          <h2 className="text-sm font-semibold text-[#101828]">Normalized cross-document facts</h2>
           <p className="mt-1 text-xs leading-relaxed text-[#98a2b3]">
             Wage, attendance and EPF records merged into one establishment-level fact view — the
             input to cross-document consistency checks.
